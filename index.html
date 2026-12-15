@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#262028">
+  <meta name="description" content="Die Kaminlounge für dich und deine Knödel.">
+  <title>Knödelclub · Spielzeit für zwei</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="room.js"></script>
+  <script defer src="scene.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <main id="entry" class="entry">
+    <canvas id="entry-scene" width="520" height="320" aria-hidden="true"></canvas>
+    <div class="entry-card">
+      <span class="mascot" aria-hidden="true"><i></i></span>
+      <h1>Knödelclub</h1>
+      <p>Wie soll dein Knöd heißen?</p>
+      <form id="entry-form">
+        <label for="entry-name">Dein Name</label>
+        <input id="entry-name" name="nickname" autocomplete="nickname" maxlength="20" required autofocus>
+        <button type="submit"><span id="enter-label">Lounge betreten</span> <span aria-hidden="true">→</span></button>
+      </form>
+      <p class="preview-notice" id="entry-preview" hidden>Für den gemeinsamen Chat öffne die <a href="http://127.0.0.1:3000/">Live-Lounge</a>.</p>
+    </div>
+    <noscript>Aktiviere JavaScript, um die Lounge zu betreten.</noscript>
+  </main>
+
+  <div class="club" hidden>
+    <header>
+      <div class="toolbar">
+        <div class="brand">
+          <span class="mascot" aria-hidden="true"><i></i></span>
+          <span class="brand-name">Knödelclub</span>
+        </div>
+        <div class="tabs" role="tablist" aria-label="Bereiche">
+          <button type="button" id="lounge-tab" role="tab" aria-selected="true" aria-controls="lounge"><span aria-hidden="true">⌂</span> Lounge</button>
+          <button type="button" id="games-tab" role="tab" aria-selected="false" aria-controls="games" tabindex="-1"><span aria-hidden="true">✦</span> Spiele</button>
+        </div>
+        <button type="button" class="invite" id="invite"><span aria-hidden="true">↗</span> Einladen</button>
+      </div>
+    </header>
+
+    <main>
+      <section id="lounge" role="tabpanel" aria-labelledby="lounge-tab">
+        <div class="room-panel panel">
+          <h1 class="sr-only">Kaminlounge</h1>
+          <div class="map-space">
+            <div id="map" class="map" tabindex="0" role="group" aria-label="Karte der Kaminlounge, mit Pfeiltasten begehbar">
+              <canvas id="scene" width="520" height="320" aria-hidden="true"></canvas>
+              <div id="avatars" aria-hidden="true"></div>
+              <button type="button" class="fire" id="fire" aria-pressed="false" aria-label="Kaminfeuer" title="Kaminfeuer ein- oder ausschalten">
+                <span class="flame"></span><span class="flame"></span><span class="flame"></span>
+              </button>
+              <span id="destination" class="destination" hidden></span>
+              <noscript>Aktiviere JavaScript, um durch die Lounge zu laufen und zu chatten.</noscript>
+            </div>
+          </div>
+        </div>
+
+        <aside class="chat panel" aria-labelledby="chat-title">
+          <div class="chat-heading"><h2 id="chat-title"><span aria-hidden="true">▤</span> Raumchat</h2><span id="presence-count">0 Knödel</span></div>
+          <div id="chat-log" role="log" aria-label="Nachrichten" aria-relevant="additions">
+            <div class="chat-welcome">
+              <strong>♥ &nbsp; Willkommen in der Lounge!</strong><p>Mach’s dir gemütlich und sag Hallo.</p>
+              <p class="preview-notice" id="chat-preview" hidden>Dies ist die Dateivorschau. Zum Schreiben öffne die <a href="http://127.0.0.1:3000/">Live-Lounge</a>.</p>
+            </div>
+          </div>
+          <form id="chat-form" autocomplete="off">
+            <label class="sr-only" for="message">Nachricht</label>
+            <input id="message" name="message" placeholder="Schreib etwas …" maxlength="240" required disabled>
+            <div class="emoji-control">
+              <button id="emoji-toggle" type="button" aria-label="Smileys" aria-expanded="false" aria-controls="emoji-picker" disabled>☺</button>
+              <div id="emoji-picker" role="group" aria-label="Smileys einfügen" hidden>
+                <button type="button" aria-label="Lächeln">😊</button>
+                <button type="button" aria-label="Lachen">😂</button>
+                <button type="button" aria-label="Zwinkern">😉</button>
+                <button type="button" aria-label="Herzaugen">😍</button>
+                <button type="button" aria-label="Herz">❤️</button>
+                <button type="button" aria-label="Hase">🐰</button>
+                <button type="button" aria-label="Winken">👋</button>
+                <button type="button" aria-label="Feuer">🔥</button>
+                <button type="button" aria-label="Heißgetränk">☕</button>
+                <button type="button" aria-label="Funkeln">✨</button>
+              </div>
+            </div>
+            <button id="send" type="submit" disabled>Senden</button>
+          </form>
+          <div class="members">
+            <h3>Im Raum</h3>
+            <ul id="member-list"></ul>
+          </div>
+          <span class="status" id="status" role="status"><i></i><span>Verbindung wird aufgebaut …</span></span>
+        </aside>
+      </section>
+
+      <section id="games" class="panel games" role="tabpanel" aria-labelledby="games-tab" hidden>
+        <div class="room-heading">
+          <div class="room-icon" aria-hidden="true">✦</div>
+          <div><h1>Spiele</h1><p>Hier ziehen eure Spiele ein.</p></div>
+        </div>
+        <div class="games-body">
+          <div class="empty-games">
+            <span aria-hidden="true">✦</span>
+            <h2>Platz für euer erstes Spiel</h2>
+            <p>Hier findest du später die Spiele für deinen Knöd.</p>
+          </div>
+          <fieldset id="play-modes">
+            <legend>Wie möchtest du spielen?</legend>
+            <div class="mode-options">
+              <label><input type="radio" name="mode" value="solo" checked><span><b>Solo</b><small>Für einen Knöd</small></span></label>
+              <label><input type="radio" name="mode" value="friends"><span><b>Mit Freunden</b><small>Für mehrere Knödel</small></span></label>
+            </div>
+          </fieldset>
+          <div id="friends-mode" hidden><button type="button" id="games-invite">Freunde in die Lounge einladen</button></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <dialog id="invite-dialog">
+    <div class="dialog-body">
+      <h2>Knödel einladen</h2>
+      <p id="invite-help">Teile den Link zur Kaminlounge.</p>
+      <label class="sr-only" for="invite-link">Link zur Kaminlounge</label>
+      <input id="invite-link" readonly>
+      <p id="copy-status" role="status"></p>
+      <div class="dialog-actions">
+        <button type="button" id="copy-link">Link kopieren</button>
+        <form method="dialog"><button>Schließen</button></form>
+      </div>
+    </div>
+  </dialog>
+</body>
+</html>
