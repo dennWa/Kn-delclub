@@ -9,6 +9,8 @@ node server.mjs
 
 Öffne anschließend http://localhost:3000 und wähle einen Namen. Zwei Browserfenster bekommen je einen Knöd. Ihr könnt euch über den begehbaren Boden bewegen, den Kamin umschalten und im Raumchat schreiben. Für einen anderen Namen lade die Seite neu und tritt erneut bei.
 
+Klicke aufs Sofa, um dich hinzusetzen. Auf dem eigenen Knöd kannst du dann Schlafen oder Aufstehen wählen. Der Kaffeetisch gibt dir eine Tasse und nimmt sie beim nächsten Klick zurück. Andere Knödel lassen sich anklicken, um sie zu grüßen, ihnen privat zu schreiben oder sie einzuladen. Momo ist der Testknöd für private Nachrichten und Spiele-Anfragen.
+
 ## Im selben WLAN spielen
 
 Starte den Server mit `$env:HOST = '0.0.0.0'; node server.mjs`. Nutzt im Browser die lokale IP-Adresse des Server-PCs mit Port 3000. Wenn beide die Seite über diese Adresse öffnen, lässt sich der Link auch mit „Einladen“ teilen.

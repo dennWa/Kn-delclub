@@ -1,4 +1,4 @@
-const { canWalk, walkBounds, palette, normalizeName } = globalThis.KnoedelRoom;
+const { canWalk, walkBounds, palette, normalizeName, testKnöd, games, invitationTest, arrangeSofa } = globalThis.KnoedelRoom;
 const filePreview = location.protocol === 'file:';
 
 const byId = id => document.getElementById(id);
@@ -10,6 +10,12 @@ const memberList = byId('member-list');
 const messageInput = byId('message');
 const status = byId('status');
 const fire = byId('fire');
+const sofa = byId('sofa');
+const coffeeTable = byId('coffee-table');
+const knodMenu = byId('knod-menu');
+const gameInviteDialog = byId('game-invite-dialog');
+const gameRoomDialog = byId('game-room-dialog');
+const gameNotices = byId('game-notices');
 const destination = byId('destination');
 const inviteDialog = byId('invite-dialog');
 const inviteLink = byId('invite-link');
@@ -26,12 +32,17 @@ let reconnect;
 let markerTimer;
 let lastMove = -Infinity;
 let fireplace;
+let menuGuest;
+let whisperTo;
+let gamePartner;
+let currentGameRoom;
+const requestCards = new Map();
 
 function connection(available, text) {
   online = available;
   status.classList.toggle('online', online);
   status.lastElementChild.textContent = text;
-  for (const control of [messageInput, emojiToggle, byId('send'), fire]) {
+  for (const control of [messageInput, emojiToggle, byId('send'), fire, sofa, coffeeTable]) {
     control.disabled = !online || (filePreview && (control === messageInput || control === emojiToggle || control.id === 'send'));
   }
 }
@@ -55,10 +66,12 @@ function showGuest(guest, animate) {
   guests.set(guest.id, guest);
   let avatar = avatars.get(guest.id);
   if (!avatar) {
-    const element = document.createElement('div');
+    const element = document.createElement('button');
+    element.type = 'button';
     element.className = 'avatar';
     element.classList.toggle('you', guest.id === client.id);
-    element.innerHTML = '<div class="avatar-body"><i></i><b></b></div><span class="avatar-name"></span>';
+    element.innerHTML = '<span class="avatar-body"><i></i><b></b><span class="mug"><span class="steam"></span><span class="steam"></span></span><span class="sleep-mark">Z z</span></span><span class="avatar-name"></span>';
+    element.addEventListener('click', () => openKnodMenu(guest.id, element));
     colorKnöd(element, guest.color);
     avatar = { element, timer: null };
     avatars.set(guest.id, avatar);
@@ -66,6 +79,21 @@ function showGuest(guest, animate) {
   }
 
   const { element } = avatar;
+  element.classList.toggle('seated', Boolean(guest.seated));
+  element.classList.toggle('sleeping', Boolean(guest.sleeping));
+  element.classList.toggle('coffee', Boolean(guest.coffee));
+  element.classList.toggle('crowded', guest.seated && guest.seatCount >= 4);
+  const seatScale = guest.seated && guest.seatCount >= 4 ? .79 : 1;
+  element.style.setProperty('--seat-width', 4.65 * seatScale + 'cqw');
+  element.style.setProperty('--seat-height', 3.65 * seatScale + 'cqw');
+  element.setAttribute('aria-label', guest.name + (guest.id === client.id ? ' (dein Knöd)' : guest.bot ? ' (Testknöd)' : ''));
+  element.title = guest.name;
+  if (guest.id === client.id) {
+    sofa.setAttribute('aria-pressed', Boolean(guest.seated));
+    sofa.firstElementChild.textContent = guest.seated ? 'Aufstehen' : 'Hinsetzen';
+    coffeeTable.setAttribute('aria-pressed', Boolean(guest.coffee));
+    coffeeTable.firstElementChild.textContent = guest.coffee ? 'Kaffee abstellen' : 'Kaffee nehmen';
+  }
   if (!previous || previous.name !== guest.name) {
     element.lastElementChild.textContent = guest.name;
     updateMembers();
@@ -74,7 +102,7 @@ function showGuest(guest, animate) {
   if (!previous || previous.x !== guest.x || previous.y !== guest.y) {
     const speed = previous && animate ? Math.min(2600, Math.max(215, Math.round(Math.hypot(previous.x - guest.x, previous.y - guest.y) * 8))) : 0;
     clearTimeout(avatar.timer);
-    element.classList.toggle('walking', speed > 0);
+    element.classList.toggle('walking', speed > 0 && !guest.sleeping);
     if (speed) avatar.timer = setTimeout(() => element.classList.remove('walking'), speed);
     element.style.setProperty('--walk-time', speed + 'ms');
     element.style.left = guest.x / scene.width * 100 + '%';
@@ -90,6 +118,8 @@ function removeGuest(id) {
     avatars.delete(id);
   }
   guests.delete(id);
+  if (whisperTo === id) setWhisper();
+  if (menuGuest === id && knodMenu.matches(':popover-open')) knodMenu.hidePopover();
   updateMembers();
 }
 
@@ -101,7 +131,11 @@ function updateMembers() {
     const dot = document.createElement('i');
     dot.setAttribute('aria-hidden', 'true');
     colorKnöd(dot, guest.color);
-    entry.append(dot, guest.name + (guest.id === client.id ? ' (du)' : ''));
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = guest.name + (guest.id === client.id ? ' (du)' : guest.bot ? ' · Testknöd' : '');
+    button.addEventListener('click', () => openKnodMenu(guest.id, button));
+    entry.append(dot, button);
     fragment.append(entry);
   }
   memberList.replaceChildren(fragment);
@@ -110,8 +144,9 @@ function updateMembers() {
 function showMessage(message) {
   const entry = document.createElement('div');
   entry.className = 'chat-entry';
+  entry.classList.toggle('private', Boolean(message.recipient));
   const name = document.createElement('strong');
-  name.textContent = message.name;
+  name.textContent = message.recipient ? 'Privat · ' + message.name + ' → ' + message.recipient : message.name;
   const time = document.createElement('time');
   time.dateTime = new Date(message.time).toISOString();
   time.textContent = timeFormat.format(message.time);
@@ -120,7 +155,8 @@ function showMessage(message) {
   const atBottom = chatLog.scrollHeight - chatLog.scrollTop - chatLog.clientHeight < 28;
   entry.append(name, time, text);
   chatLog.append(entry);
-  if (chatLog.childElementCount > 51) chatLog.children[1].remove();
+  const messages = chatLog.querySelectorAll('.chat-entry');
+  if (messages.length > 50) messages[0].remove();
   if (atBottom) chatLog.scrollTop = chatLog.scrollHeight;
 }
 
@@ -160,7 +196,16 @@ async function start() {
       }
       room.players.forEach(guest => showGuest(guest, false));
       updateMembers();
-      Array.from(chatLog.children).slice(1).forEach(entry => entry.remove());
+      chatLog.querySelectorAll('.chat-entry').forEach(entry => entry.remove());
+      for (const id of requestCards.keys()) removeRequest(id);
+      room.requests?.forEach(showGameRequest);
+      if (room.gameRoom) {
+        showGameRoom(room.gameRoom, false);
+      } else {
+        currentGameRoom = undefined;
+        gameNotices.querySelector('.game-room-notice')?.remove();
+        if (gameRoomDialog.open) gameRoomDialog.close();
+      }
       room.history.forEach(showMessage);
       showFire(room.fire);
       connection(true, 'Verbunden · Kaminlounge');
@@ -169,6 +214,15 @@ async function start() {
     listen('leave', removeGuest);
     listen('chat', showMessage);
     listen('fire', showFire);
+    listen('game-request', showGameRequest);
+    listen('game-result', result => {
+      if (result.requestId) removeRequest(result.requestId);
+      if (result.name) status.lastElementChild.textContent = result.name + (result.result === 'declined' ? ' hat abgelehnt.' : ' konnte die Einladung nicht annehmen.');
+    });
+    listen('game-room', event => {
+      if (event.requestId) removeRequest(event.requestId);
+      showGameRoom(event.room, true);
+    });
     source.addEventListener('error', () => {
       connection(false, 'Verbindung unterbrochen …');
       if (source.readyState === EventSource.CLOSED) {
@@ -187,7 +241,14 @@ async function action(type, data) {
   if (filePreview) {
     const guest = guests.get(client.id);
     if (type === 'fire') showFire(!fireplace);
-    if (type === 'move') showGuest({ ...guest, x: data.x, y: data.y }, true);
+    if (type === 'move') showGuest({ ...guest, x: data.x, y: data.y, seated: false, sleeping: false }, true);
+    if (type === 'coffee') showGuest({ ...guest, coffee: !guest.coffee }, false);
+    if (type === 'sleep') showGuest({ ...guest, sleeping: !guest.sleeping }, false);
+    if (type === 'sofa') {
+      const current = { ...guest, seated: !guest.seated, sleeping: false, x: 130, y: 202 };
+      if (current.seated) arrangeSofa([current]);
+      showGuest(current, true);
+    }
     return true;
   }
   try {
@@ -226,12 +287,140 @@ map.addEventListener('keydown', event => {
   const guest = guests.get(client.id);
   if (!guest) return;
   const [dx, dy] = arrows[event.key];
-  const y = Math.min(274, Math.max(168, guest.y + dy));
+  const y = Math.min(297, Math.max(168, guest.y + dy));
   const { left, right } = walkBounds(y);
   walk(Math.min(right, Math.max(left, guest.x + dx)), y);
 });
 
 fire.addEventListener('click', () => void action('fire'));
+sofa.addEventListener('click', () => void action('sofa'));
+coffeeTable.addEventListener('click', () => void action('coffee'));
+
+function openKnodMenu(id, anchor) {
+  const guest = guests.get(id);
+  if (!guest || !online) return;
+  const own = id === client.id;
+  if (own ? !guest.seated : filePreview) return;
+  menuGuest = id;
+  byId('knod-menu-name').textContent = guest.name + (guest.bot ? ' · Testknöd' : '');
+  for (const button of knodMenu.querySelectorAll('button')) {
+    const ownAction = ['sleep', 'stand'].includes(button.dataset.choice);
+    button.hidden = ownAction !== own;
+    if (button.dataset.choice === 'sleep') button.textContent = guest.sleeping ? 'Aufwachen' : 'Schlafen';
+  }
+  if (!knodMenu.matches(':popover-open')) knodMenu.showPopover();
+  const rect = anchor.getBoundingClientRect();
+  const width = knodMenu.offsetWidth;
+  const height = knodMenu.offsetHeight;
+  knodMenu.style.left = Math.max(6, Math.min(rect.left, innerWidth - width - 6)) + 'px';
+  knodMenu.style.top = (rect.bottom + height + 10 <= innerHeight ? rect.bottom + 5 : Math.max(5, rect.top - height - 5)) + 'px';
+  knodMenu.querySelector('button:not([hidden])').focus();
+}
+
+function setWhisper(guest) {
+  whisperTo = guest?.id;
+  byId('whisper').hidden = !guest;
+  byId('whisper').firstElementChild.textContent = guest ? 'Privat an ' + guest.name : '';
+  messageInput.placeholder = guest ? 'Private Nachricht …' : 'Schreib etwas …';
+}
+
+knodMenu.addEventListener('click', event => {
+  const choice = event.target.closest('button')?.dataset.choice;
+  const guest = guests.get(menuGuest);
+  if (!choice || !guest) return;
+  knodMenu.hidePopover();
+  switch (choice) {
+    case 'message':
+      setWhisper(guest);
+      messageInput.focus();
+      break;
+    case 'greet':
+      void action('greet', { target: guest.id });
+      break;
+    case 'invite':
+      openGameInvite(guest);
+      break;
+    case 'sleep':
+      void action('sleep');
+      break;
+    case 'stand':
+      void action('sofa');
+      break;
+  }
+});
+byId('leave-whisper').addEventListener('click', () => {
+  setWhisper();
+  messageInput.focus();
+});
+
+function openGameInvite(guest) {
+  gamePartner = guest;
+  byId('game-invite-title').textContent = guest.name + ' einladen';
+  const options = [invitationTest, ...games].map(game => new Option(game.name, game.id));
+  byId('game-choice').replaceChildren(...options);
+  byId('game-invite-help').textContent = games.length ? '' : 'Sobald Spiele da sind, kannst du sie hier auswählen. Für jetzt könnt ihr die Einladung testen.';
+  gameInviteDialog.showModal();
+}
+
+byId('cancel-game-invite').addEventListener('click', () => gameInviteDialog.close());
+byId('game-invite-form').addEventListener('submit', async event => {
+  event.preventDefault();
+  const target = gamePartner;
+  const submit = event.currentTarget.querySelector('button[type=submit]');
+  submit.disabled = true;
+  const sent = await action('invite', { target: target.id, game: byId('game-choice').value });
+  submit.disabled = false;
+  if (sent) {
+    status.lastElementChild.textContent = 'Einladung an ' + target.name + ' gesendet.';
+    gameInviteDialog.close();
+  } else {
+    byId('game-invite-help').textContent = status.lastElementChild.textContent;
+  }
+});
+
+function removeRequest(id) {
+  requestCards.get(id)?.remove();
+  requestCards.delete(id);
+}
+
+function showGameRequest(request) {
+  if (requestCards.has(request.id)) return;
+  const card = document.createElement('div');
+  card.className = 'game-notice';
+  const description = document.createElement('p');
+  description.textContent = request.from + ' lädt dich ein · ' + request.game;
+  card.append(description);
+  for (const accept of [true, false]) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = accept ? 'Annehmen' : 'Ablehnen';
+    button.addEventListener('click', async () => {
+      if (await action('answer', { id: request.id, accept })) removeRequest(request.id);
+    });
+    card.append(button);
+  }
+  requestCards.set(request.id, card);
+  gameNotices.append(card);
+}
+
+function showGameRoom(room, open) {
+  if (currentGameRoom?.id !== room.id || !gameNotices.querySelector('.game-room-notice')) {
+    gameNotices.querySelector('.game-room-notice')?.remove();
+    const card = document.createElement('div');
+    card.className = 'game-notice game-room-notice';
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = 'Spielraum öffnen';
+    button.addEventListener('click', () => showGameRoom(room, true));
+    card.append(button);
+    gameNotices.append(card);
+  }
+  currentGameRoom = room;
+  byId('game-room-title').textContent = room.test ? 'Test-Spielraum' : room.game;
+  byId('game-room-details').textContent = room.members.join(' & ') + (room.test ? ' · Einladung angenommen. Hier könnt ihr später spielen.' : '');
+  status.lastElementChild.textContent = 'Einladung angenommen.';
+  if (open && !gameRoomDialog.open) gameRoomDialog.showModal();
+}
 
 function showEmojiPicker(open) {
   emojiPicker.hidden = !open;
@@ -268,7 +457,7 @@ byId('chat-form').addEventListener('submit', async event => {
   if (!messageInput.value.trim()) return;
   const original = messageInput.value;
   byId('send').disabled = true;
-  if (await action('chat', { text: original }) && messageInput.value === original) messageInput.value = '';
+  if (await action('chat', { text: original, target: whisperTo }) && messageInput.value === original) messageInput.value = '';
   byId('send').disabled = !online;
   messageInput.focus();
 });

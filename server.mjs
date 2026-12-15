@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import './room.js';
 
-const { canWalk, palette, normalizeName } = globalThis.KnoedelRoom;
+const { canWalk, palette, normalizeName, sofaCapacity, testKnöd, games, invitationTest, arrangeSofa } = globalThis.KnoedelRoom;
 
 const assets = new Map([
   ['/', ['index.html', 'text/html']],
@@ -15,6 +15,7 @@ const assets = new Map([
 ]);
 
 const players = new Map();
+const invitations = new Map();
 const history = [];
 let nextGuest = 0;
 let fire = true;
@@ -56,6 +57,10 @@ function scheduleLeave(player) {
   player.leave = setTimeout(() => {
     players.delete(player.token);
     if (player.announced) broadcast('leave', player.view.id);
+    if (player.view.seated) syncSofa();
+    for (const request of invitations.values()) {
+      if (request.from === player || request.to === player) finishInvitation(request, 'expired');
+    }
   }, 12_000);
   player.leave.unref();
 }
@@ -78,6 +83,7 @@ function join(res, name) {
     announced: false,
     stream: null,
     times: {},
+    privateHistory: [],
   };
   players.set(player.token, player);
   scheduleLeave(player);
@@ -98,7 +104,13 @@ function connect(res, player) {
   const firstConnection = !player.announced;
   if (firstConnection) broadcast('player', player.view);
   player.announced = true;
-  send(res, 'room', { players: [...players.values()].filter(item => item.announced).map(item => item.view), history, fire });
+  send(res, 'room', {
+    players: [testKnöd, ...[...players.values()].filter(item => item.announced).map(item => item.view)],
+    history: [...history, ...player.privateHistory].sort((a, b) => a.time - b.time).slice(-50),
+    fire,
+    requests: [...invitations.values()].filter(request => request.to === player).map(requestView),
+    gameRoom: player.gameRoom,
+  });
   res.on('close', () => {
     if (player.stream !== res) return;
     player.stream = null;
@@ -106,8 +118,74 @@ function connect(res, player) {
   });
 }
 
+function syncSofa() {
+  const seated = arrangeSofa([...players.values()].map(item => item.view));
+  for (const guest of seated) broadcast('player', guest);
+}
+
+function activeGuest(id) {
+  return [...players.values()].find(item => item.view.id === id && item.announced);
+}
+
+function publicMessage(guest, text) {
+  const message = { name: guest.name, text, time: Date.now() };
+  history.push(message);
+  if (history.length > 50) history.shift();
+  broadcast('chat', message);
+}
+
+function tell(player, event, data) {
+  if (player?.stream) send(player.stream, event, data);
+}
+
+function privateMessage(from, to, text, audience) {
+  const message = { name: from.name, recipient: to.name, text, time: Date.now() };
+  for (const member of audience) {
+    member.privateHistory.push(message);
+    if (member.privateHistory.length > 50) member.privateHistory.shift();
+    tell(member, 'chat', message);
+  }
+}
+
+function requestView(request) {
+  return { id: request.id, from: request.from.view.name, game: request.game.name };
+}
+
+function finishInvitation(request, result) {
+  if (!invitations.delete(request.id)) return;
+  if (result !== 'accepted') {
+    tell(request.from, 'game-result', { result, name: request.to?.view.name ?? testKnöd.name });
+    tell(request.to, 'game-result', { result, requestId: request.id });
+    return;
+  }
+  const guest = request.to?.view ?? testKnöd;
+  const room = {
+    id: randomUUID(),
+    game: request.game.name,
+    test: request.game.id === invitationTest.id,
+    members: [request.from.view.name, guest.name],
+  };
+  request.from.gameRoom = room;
+  if (request.to) request.to.gameRoom = room;
+  tell(request.from, 'game-room', { room });
+  tell(request.to, 'game-room', { room, requestId: request.id });
+}
+
+function inviteToGame(player, action, now) {
+  const guest = action.target === testKnöd.id ? testKnöd : null;
+  const peer = guest ? null : activeGuest(action.target);
+  const game = [invitationTest, ...games].find(item => item.id === action.game);
+  if ((!guest && !peer?.stream) || peer === player || !game) return [400, { error: 'Diese Einladung ist gerade nicht möglich.' }];
+  if ([...invitations.values()].some(request => request.from === player)) return [409, { error: 'Eine Einladung von dir ist noch offen.' }];
+  const request = { id: randomUUID(), from: player, to: peer, game, expires: now + 60_000 };
+  invitations.set(request.id, request);
+  if (peer) tell(peer, 'game-request', requestView(request));
+  else setTimeout(() => finishInvitation(request, 'accepted'), 900).unref();
+  return [200, { ok: true }];
+}
+
 function perform(player, action) {
-  const limits = { move: 75, chat: 450, fire: 250 };
+  const limits = { move: 75, chat: 450, fire: 250, sofa: 350, coffee: 350, sleep: 260, greet: 650, invite: 850, answer: 350 };
   const kind = action?.type;
   if (!Object.hasOwn(limits, kind)) return [400, { error: 'Unbekannte Aktion.' }];
   const now = Date.now();
@@ -117,17 +195,67 @@ function perform(player, action) {
   switch (kind) {
     case 'move':
       if (!canWalk(action.x, action.y)) return [400, { error: 'Dort ist kein Gehweg.' }];
+      const wasSeated = view.seated;
       view.x = Math.round(action.x);
       view.y = Math.round(action.y);
+      view.seated = false;
+      view.sleeping = false;
       broadcast('player', view);
+      if (wasSeated) syncSofa();
       break;
     case 'chat': {
       const text = typeof action.text === 'string' ? action.text.trim() : '';
       if (!text || text.length > 240) return [400, { error: 'Schreib eine Nachricht mit bis zu 240 Zeichen.' }];
-      const message = { name: view.name, text, time: now };
-      history.push(message);
-      if (history.length > 50) history.shift();
-      broadcast('chat', message);
+      if (!action.target) {
+        publicMessage(view, text);
+      } else if (action.target === testKnöd.id) {
+        privateMessage(view, testKnöd, text, [player]);
+        privateMessage(testKnöd, view, 'Huhu! Deine private Nachricht ist angekommen. 🐰', [player]);
+      } else {
+        const peer = activeGuest(action.target);
+        if (!peer || peer === player) return [404, { error: 'Dieser Knöd ist nicht mehr in der Lounge.' }];
+        privateMessage(view, peer.view, text, [player, peer]);
+      }
+      break;
+    }
+    case 'greet': {
+      const guest = action.target === testKnöd.id ? testKnöd : activeGuest(action.target)?.view;
+      if (!guest || guest === view) return [404, { error: 'Dieser Knöd ist nicht mehr in der Lounge.' }];
+      publicMessage(view, 'Hi ' + guest.name + '! 👋');
+      break;
+    }
+    case 'sofa': {
+      const seated = [...players.values()].filter(item => item.view.seated);
+      if (view.seated) {
+        Object.assign(view, { seated: false, sleeping: false, x: 130, y: 202 });
+        broadcast('player', view);
+      } else {
+        if (seated.length >= sofaCapacity) return [409, { error: 'Das Sofa ist gerade voll.' }];
+        view.seated = true;
+      }
+      syncSofa();
+      break;
+    }
+    case 'coffee':
+      view.coffee = !view.coffee;
+      broadcast('player', view);
+      break;
+    case 'sleep':
+      if (!view.seated) return [400, { error: 'Mach es dir zuerst auf dem Sofa gemütlich.' }];
+      view.sleeping = !view.sleeping;
+      broadcast('player', view);
+      break;
+    case 'invite':
+      return inviteToGame(player, action, now);
+    case 'answer': {
+      const request = invitations.get(action.id);
+      if (!request || request.to !== player) return [404, { error: 'Diese Einladung ist nicht mehr offen.' }];
+      if (request.expires <= now) {
+        finishInvitation(request, 'expired');
+        return [409, { error: 'Die Einladung ist abgelaufen.' }];
+      }
+      if (typeof action.accept !== 'boolean') return [400, { error: 'Ungültige Antwort.' }];
+      finishInvitation(request, action.accept ? 'accepted' : 'declined');
       break;
     }
     case 'fire':
@@ -192,6 +320,9 @@ const server = createServer(async (req, res) => {
 });
 
 const heartbeat = setInterval(() => {
+  for (const request of invitations.values()) {
+    if (request.expires <= Date.now()) finishInvitation(request, 'expired');
+  }
   for (const player of players.values()) {
     if (!player.stream) continue;
     if (player.stream.writableLength > 32_768) player.stream.destroy();

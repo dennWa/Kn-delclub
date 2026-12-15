@@ -10,13 +10,13 @@
 
   function walkBounds(y) {
     return {
-      left: Math.ceil(Math.max(37 + (274 - y) * .17, 187 - (y - 168) * 4.1)),
-      right: Math.floor(Math.min(483 - (274 - y) * .17, 333 + (y - 168) * 2.75)),
+      left: Math.ceil(Math.max(28 + (297 - y) * .17, 187 - (y - 168) * 4.1)),
+      right: Math.floor(Math.min(491 - (297 - y) * .17, 333 + (y - 168) * 2.75)),
     };
   }
 
   function canWalk(x, y) {
-    if (!Number.isFinite(x) || !Number.isFinite(y) || y < 168 || y > 274) return false;
+    if (!Number.isFinite(x) || !Number.isFinite(y) || y < 168 || y > 297) return false;
     const { left, right } = walkBounds(y);
     return x >= left && x <= right;
   }
@@ -27,5 +27,20 @@
     return name.length <= 20 && !/\p{Cc}/u.test(name) ? name : '';
   }
 
-  globalThis.KnoedelRoom = { canWalk, walkBounds, palette, normalizeName };
+  const sofaCapacity = 5;
+  const testKnöd = { id: 'momo', name: 'Momo', color: 2, x: 369, y: 259, bot: true };
+  const games = [];
+  const invitationTest = { id: 'test', name: 'Einladung testen' };
+
+  function arrangeSofa(guests) {
+    const seated = guests.filter(guest => guest.seated);
+    seated.forEach((guest, index) => {
+      guest.x = 130 + (index - (seated.length - 1) / 2) * Math.min(37, 76 / Math.max(1, seated.length - 1));
+      guest.y = 171;
+      guest.seatCount = seated.length;
+    });
+    return seated;
+  }
+
+  globalThis.KnoedelRoom = { canWalk, walkBounds, palette, normalizeName, sofaCapacity, testKnöd, games, invitationTest, arrangeSofa };
 })();
