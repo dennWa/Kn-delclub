@@ -1,4 +1,4 @@
-function paintLounge(canvas, lit) {
+function paintLounge(canvas, lit, treeLights = true) {
   const ctx = canvas.getContext('2d');
   const box = (x, y, w, h, color) => {
     ctx.fillStyle = color;
@@ -102,6 +102,16 @@ function paintLounge(canvas, lit) {
     box(x, y, 2, 2, '#e3dcdf');
   }
   path([[97, 108], [110, 97], [124, 108], [146, 97], [165, 105], [165, 112], [97, 112]], '#40465f');
+  path([[97,104],[110,95],[124,105],[146,94],[165,103],[165,112],[97,112]],'#aabad6');
+  for (const [x,y] of [[105,93],[117,89],[138,97],[156,90]]) {
+    for (let i=0;i<3;i++) {
+      const w = 3+i*2;
+      const top = y+i*4;
+      path([[x,top],[x-w,top+8],[x+w,top+8]],'#34445f');
+      path([[x,top],[x-w+1,top+5],[x+w-1,top+5]],'#d9e3f3');
+    }
+  }
+  box(97,109,68,3,'#dde4f4');
   box(129, 60, 3, 53, '#b27c5e');
   box(97, 87, 68, 3, '#b27c5e');
   path([[86, 55], [107, 55], [106, 73], [98, 88], [101, 109], [85, 112]], '#6a486f');
@@ -198,6 +208,27 @@ function paintLounge(canvas, lit) {
   box(253, 67, 17, 3, '#bd8b92');
   path([[260, 67], [254, 61], [255, 58], [259, 60], [262, 65], [266, 58], [270, 58], [267, 65], [264, 67]], '#9fa484');
 
+  // Pine garlands, berries and two stockings.
+  for (const [left,right,top,sag] of [[213,306,81,5],[367,439,57,6],[85,176,53,4]]) {
+    for (let x=left; x<=right; x+=3) {
+      const y = top+Math.round(sag*Math.abs(Math.sin((x-left)/(right-left)*2*Math.PI)));
+      oval(x,y,4,3,'#21463f');
+      path([[x-4,y+2],[x+1,y-4],[x+3,y]],'#56855f');
+      if ((x-left)%15===0) {
+        oval(x,y,2,2,'#c03948');
+        box(x,y-1,1,1,'#ffb290');
+        glow(x+4,y+2,7,'#ffba4380');
+        box(x+3,y+1,2,2,'#fff3ba');
+      }
+    }
+  }
+  for (const [x,side] of [[227,-1],[293,1]]) {
+    path([[x-4,89],[x+4,89],[x+4,100],[x+side*9,102],[x+side*9,107],[x-4,107]],'#ae3242');
+    box(x-5,88,11,5,'#ffebc9');
+    oval(x+side*7,104,4,3,'#f6d5aa');
+    box(x-1,96,3,3,'#f4af83');
+  }
+
   // Tufted sofa.
   oval(126, 181, 57, 13, '#5134415c');
   box(82, 178, 7, 9, '#5a3b3b');
@@ -251,14 +282,61 @@ function paintLounge(canvas, lit) {
   path([[452, 220], [473, 220], [480, 235], [454, 235]], '#c88793');
   path([[461, 225], [467, 223], [473, 228], [466, 232]], '#f0bba3');
 
-  // Plant and side table with two mugs.
-  oval(461, 177, 19, 5, '#58394471');
-  path([[450, 160], [472, 160], [469, 176], [453, 176]], '#995b64');
-  box(450, 160, 22, 4, '#c18079');
-  box(460, 142, 2, 18, '#b6b387');
-  path([[461, 150], [449, 146], [444, 134], [455, 139], [461, 146]], '#a0a47d');
-  path([[461, 151], [465, 140], [475, 135], [473, 145]], '#98a87d');
-  path([[460, 148], [455, 134], [460, 123], [466, 134], [464, 145]], '#aab384');
+  // Fir with tiered, snow-tipped branches and a string of warm bulbs.
+  oval(460, 177, 32, 7, '#39253277');
+  box(456, 147, 8, 24, '#613d37');
+  path([[449,165],[471,165],[468,178],[452,178]], '#a54247');
+  box(448, 165, 24, 4, '#df8760');
+  if (treeLights) glow(460, 128, 69, '#ffb94466');
+  for (const [y, radius] of [[162,32],[144,27],[127,22],[111,16]]) {
+    for (const side of [-1,1]) {
+      const edge = offset => 460 + side * offset;
+      path([[460,y-34],[edge(radius*.55),y-17],[edge(radius*.47),y-17],
+        [edge(radius*.85),y-8],[edge(radius*.7),y-9],[edge(radius),y-1],
+        [edge(radius*.55),y+1],[edge(radius*.61),y+4],[460,y+2]], '#173d3a');
+      path([[460,y-35],[edge(radius*.58),y-18],[edge(radius*.4),y-18],
+        [edge(radius*.85),y-9],[edge(radius*.59),y-11],[edge(radius*.94),y-4],
+        [edge(radius*.45),y-5],[edge(radius*.52),y-1],[460,y-4]], side<0?'#37775b':'#27634f');
+      for (let j=1; j<=3; j++) {
+        const x = edge(Math.round(radius*j/4));
+        path([[x,y-12],[x+side*5,y-6],[x,y-8]],'#78a673');
+      }
+    }
+  }
+  for (const [x,y] of [[455,98],[469,107],[449,119],[462,128],[476,133],[443,142],[468,151],[452,157]]) {
+    box(x-1,y-5,2,3,'#ffcb71');
+    oval(x,y,3.5,3.5,'#802c3d');
+    oval(x,y-1,3,3,'#cf4651');
+    box(x-2,y-2,2,2,'#ffaa84');
+  }
+  for (const [y,w] of [[103,9],[121,15],[137,20],[154,25]]) {
+    for (let i=-w; i<=w; i++) {
+      const x = 460+i;
+      const h = Math.round(y+3*Math.sin(i/w*2+y));
+      box(x,h,1,1,'#c6994c');
+      if ((i+w)%9) continue;
+      if (treeLights) glow(x,h,10,'#ffc035e8');
+      oval(x,h,1.8,1.8,treeLights?'#fffad1':'#887353');
+    }
+  }
+  if (treeLights) glow(460,81,20,'#ffc451c9');
+  path([[460,70],[463,78],[471,78],[465,84],[467,92],[460,87],[453,92],
+    [455,84],[449,78],[457,78]],treeLights?'#ffde72':'#be8446');
+  if (treeLights) oval(460,81,3,3,'#fffada');
+  for (const [x,y,w,h,color] of [[433,169,16,12,'#b03c50'],[446,174,13,10,'#538683'],[436,161,10,8,'#c68f49']]) {
+    box(x,y,w,h,color);
+    box(x-1,y,w+2,3,'#ffffff33');
+    box(x+w/2-1,y,2,h,'#ffdaa0');
+    oval(x+w/2-2,y-1,3,1.5,'#f8b555');
+    oval(x+w/2+2,y-1,3,1.5,'#ffddb1');
+  }
+  box(480,153,1,13,'#392937');
+  box(476,163,9,12,'#422a31');
+  box(477,164,7,10,'#b2845e');
+  box(478,treeLights?165:169,5,4,treeLights?'#ffed9d':'#4c3738');
+  if (treeLights) glow(480,167,7,'#ffcc6d99');
+
+  // Coffee table.
   oval(412, 192, 32, 9, '#5d3c3e60');
   box(394, 174, 4, 18, '#6b413e');
   box(423, 174, 4, 18, '#6b413e');

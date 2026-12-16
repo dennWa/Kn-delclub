@@ -27,6 +27,7 @@ const invitations = new Map();
 const history = [];
 let nextGuest = 0;
 let fire = true;
+let treeLights = true;
 
 function json(res, status, value) {
   res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
@@ -63,6 +64,7 @@ function broadcast(event, data) {
 function scheduleLeave(player) {
   clearTimeout(player.leave);
   player.leave = setTimeout(() => {
+    clearTimeout(player.coffeeTimer);
     painting.leave(player);
     player.match?.leave();
     players.delete(player.token);
@@ -118,6 +120,7 @@ function connect(res, player) {
     players: [testKnöd, ...[...players.values()].filter(item => item.announced).map(item => item.view)],
     history: [...history, ...player.privateHistory].sort((a, b) => a.time - b.time).slice(-50),
     fire,
+    treeLights,
     requests: [...invitations.values()].filter(request => request.to === player).map(requestView),
     gameRoom: player.gameRoom,
     match: player.match?.view(player),
@@ -208,7 +211,7 @@ function inviteToGame(player, action, now) {
 }
 
 function perform(player, action) {
-  const limits = { joinPaint: 250, leavePaint: 0, startPaint: 100, answerPaint: 100, nextPaint: 0, passPaint: 0, ink: 0, pointer: 30, guess: 0, next: 0, startMap: 0, leaveMap: 0, move: 75, chat: 450, fire: 250, sofa: 350, coffee: 350, sleep: 260, greet: 650, invite: 850, answer: 350 };
+  const limits = { joinPaint: 250, leavePaint: 0, startPaint: 100, answerPaint: 100, nextPaint: 0, passPaint: 0, ink: 0, pointer: 30, guess: 0, next: 0, startMap: 0, leaveMap: 0, move: 75, chat: 450, tree: 250, fire: 250, sofa: 350, coffee: 350, sleep: 260, greet: 650, invite: 850, answer: 350 };
   const kind = action?.type;
   if (!Object.hasOwn(limits, kind)) return [400, { error: 'Unbekannte Aktion.' }];
   const now = Date.now();
@@ -229,6 +232,8 @@ function perform(player, action) {
       break;
     case 'move':
       if (!canWalk(action.x, action.y)) return [400, { error: 'Dort ist kein Gehweg.' }];
+      clearTimeout(player.coffeeTimer);
+      player.coffeeTimer = null;
       const wasSeated = view.seated;
       view.x = Math.round(action.x);
       view.y = Math.round(action.y);
@@ -265,14 +270,27 @@ function perform(player, action) {
         broadcast('player', view);
       } else {
         if (seated.length >= sofaCapacity) return [409, { error: 'Das Sofa ist gerade voll.' }];
-        view.seated = true;
+        clearTimeout(player.coffeeTimer);
+        player.coffeeTimer = null;
+        KnoedelRoom.sit(view, seated.map(item => item.view), action.right === true);
       }
       syncSofa();
       break;
     }
-    case 'coffee':
-      view.coffee = !view.coffee;
-      broadcast('player', view);
+    case 'coffee': {
+      if (player.coffeeTimer) break;
+      const stoodUp = view.seated;
+      player.coffeeTimer = KnoedelRoom.fetchCoffee(view, next => {
+        player.coffeeTimer = null;
+        Object.assign(view, next);
+        broadcast('player', view);
+      });
+      if (stoodUp) syncSofa();
+      break;
+    }
+    case 'tree':
+      treeLights = !treeLights;
+      broadcast('tree', treeLights);
       break;
     case 'sleep':
       if (!view.seated) return [400, { error: 'Mach es dir zuerst auf dem Sofa gemütlich.' }];

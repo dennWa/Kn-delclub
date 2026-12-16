@@ -3,3 +3,4 @@
 - Landkarte | atlas.js Daten, quiz.js Regeln, match.mjs SSE, landkarte.js UI | Chromium solo EU 50/50, Team + Duell DE 15:16 | Städte später.
 - Spieleliste | Knödelkompass + Montagsmaler (drawing.mjs, studio.js) | Chromium 3 Spieler, Touch 2, Karte Team/Duell.
 - Nach Änderungen Live-Vorschau prüfen + Startlink ans Antwortende. GitHub Pages zeigt älteres main, Multiplayer braucht Node.
+- Weihnachtslounge | scene.js + CSS-Schnee, Baumlicht per SSE, feste Sofaplätze, Kaffee bei Ankunft, Objektkonturen | Chromium 2 Fenster + mobil.

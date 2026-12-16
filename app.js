@@ -1,4 +1,4 @@
-const { canWalk, walkBounds, palette, normalizeName, testKnöd, games, invitationTest, arrangeSofa } = globalThis.KnoedelRoom;
+const { canWalk, walkBounds, palette, normalizeName, testKnöd, games, invitationTest } = globalThis.KnoedelRoom;
 const staticPreview = location.protocol === 'file:' || location.hostname.endsWith('.github.io');
 
 const byId = id => document.getElementById(id);
@@ -32,6 +32,37 @@ let reconnect;
 let markerTimer;
 let lastMove = -Infinity;
 let fireplace;
+let treeLights = true;
+let coffeeTimer;
+const tree = byId('tree');
+
+// Use the same 520 × 320 room coordinates for the outline and pointer target.
+function outlineObject(button, bounds, contour) {
+  const [x,y,width,height] = bounds;
+  Object.assign(button.style, {
+    left: x / scene.width * 100 + '%', top: y / scene.height * 100 + '%',
+    width: width / scene.width * 100 + '%', height: height / scene.height * 100 + '%',
+  });
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('viewBox',bounds.join(' '));
+  svg.setAttribute('aria-hidden','true');
+  const shape = document.createElementNS(svg.namespaceURI, 'path');
+  shape.setAttribute('d',contour);
+  svg.append(shape);
+  button.append(svg);
+}
+outlineObject(sofa, [74,132,105,55],
+  'M74 172V156L78 153H79V140L85 132H164L171 137L173 153H175L179 157V173H169V180H168V187H161V180H89V183H82V180H81V172Z');
+outlineObject(coffeeTable, [380,159,62,33],
+  'M380 170Q380 163 399 161V159H408V160C426 160 442 164 442 170V174Q442 179 427 183V192H423V183Q411 185 398 183V192H394V182Q380 179 380 174Z');
+outlineObject(fire, [234,101,52,42],
+  'M234 143V113L241 104L248 101H272L279 104L286 113V143Z');
+
+function showTree(lit) {
+  treeLights = lit;
+  tree.setAttribute('aria-pressed', lit);
+  paintLounge(scene, fireplace, lit);
+}
 let menuGuest;
 let whisperTo;
 let gamePartner;
@@ -42,7 +73,7 @@ function connection(available, text) {
   online = available;
   status.classList.toggle('online', online);
   status.lastElementChild.textContent = text;
-  for (const control of [messageInput, emojiToggle, byId('send'), fire, sofa, coffeeTable]) {
+  for (const control of [messageInput, emojiToggle, byId('send'), fire, sofa, coffeeTable, tree]) {
     control.disabled = !online || (staticPreview && (control === messageInput || control === emojiToggle || control.id === 'send'));
   }
 }
@@ -50,7 +81,7 @@ function connection(available, text) {
 function showFire(lit) {
   if (fireplace === lit) return;
   fireplace = lit;
-  paintLounge(scene, lit);
+  paintLounge(scene, lit, treeLights);
   fire.setAttribute('aria-pressed', lit);
 }
 
@@ -100,7 +131,7 @@ function showGuest(guest, animate) {
   }
 
   if (!previous || previous.x !== guest.x || previous.y !== guest.y) {
-    const speed = previous && animate ? Math.min(2600, Math.max(215, Math.round(Math.hypot(previous.x - guest.x, previous.y - guest.y) * 8))) : 0;
+    const speed = previous && animate ? KnoedelRoom.walkTime(previous, guest) : 0;
     clearTimeout(avatar.timer);
     element.classList.toggle('walking', speed > 0 && !guest.sleeping);
     if (speed) avatar.timer = setTimeout(() => element.classList.remove('walking'), speed);
@@ -211,12 +242,14 @@ async function start() {
       }
       room.history.forEach(showMessage);
       showFire(room.fire);
+      showTree(room.treeLights);
       connection(true, 'Verbunden · Kaminlounge');
     });
     listen('player', guest => showGuest(guest, true));
     listen('leave', removeGuest);
     listen('chat', showMessage);
     listen('fire', showFire);
+    listen('tree', showTree);
     listen('paint', Studio.sync);
     listen('ink', Studio.ink);
     listen('match', Landkarte.sync);
@@ -251,13 +284,23 @@ async function action(type, data) {
   if (!online) return false;
   if (staticPreview) {
     const guest = guests.get(client.id);
+    if (type === 'move' || type === 'sofa') {
+      clearTimeout(coffeeTimer);
+      coffeeTimer = null;
+    }
+    if (type === 'tree') showTree(!treeLights);
     if (type === 'fire') showFire(!fireplace);
     if (type === 'move') showGuest({ ...guest, x: data.x, y: data.y, seated: false, sleeping: false }, true);
-    if (type === 'coffee') showGuest({ ...guest, coffee: !guest.coffee }, false);
+    if (type === 'coffee' && !coffeeTimer) {
+      coffeeTimer = KnoedelRoom.fetchCoffee(guest, next => {
+        coffeeTimer = null;
+        showGuest(next, true);
+      });
+    }
     if (type === 'sleep') showGuest({ ...guest, sleeping: !guest.sleeping }, false);
     if (type === 'sofa') {
       const current = { ...guest, seated: !guest.seated, sleeping: false, x: 130, y: 202 };
-      if (current.seated) arrangeSofa([current]);
+      if (current.seated) KnoedelRoom.sit(current, [], data?.right);
       showGuest(current, true);
     }
     return true;
@@ -304,7 +347,11 @@ map.addEventListener('keydown', event => {
 });
 
 fire.addEventListener('click', () => void action('fire'));
-sofa.addEventListener('click', () => void action('sofa'));
+tree.addEventListener('click', () => void action('tree'));
+sofa.addEventListener('click', event => {
+  const rect = sofa.getBoundingClientRect();
+  void action('sofa', { right: event.clientX > rect.left + rect.width / 2 });
+});
 coffeeTable.addEventListener('click', () => void action('coffee'));
 
 function openKnodMenu(id, anchor) {

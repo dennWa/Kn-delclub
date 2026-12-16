@@ -34,13 +34,27 @@
 
   function arrangeSofa(guests) {
     const seated = guests.filter(guest => guest.seated);
-    seated.forEach((guest, index) => {
-      guest.x = 130 + (index - (seated.length - 1) / 2) * Math.min(37, 76 / Math.max(1, seated.length - 1));
-      guest.y = 171;
-      guest.seatCount = seated.length;
-    });
+    for (const guest of seated) guest.seatCount = seated.length;
     return seated;
   }
 
-  globalThis.KnoedelRoom = { canWalk, walkBounds, palette, normalizeName, sofaCapacity, testKnöd, games, invitationTest, arrangeSofa };
+  function sit(guest, occupied, right) {
+    const places = right ? [150, 102, 126, 169, 83] : [102, 150, 126, 83, 169];
+    const x = places.find(place => !occupied.some(other => other.x === place));
+    Object.assign(guest, { seated: true, sleeping: false, x, y: 170 });
+  }
+
+  function walkTime(from, to) {
+    return Math.min(2600, Math.max(215, Math.round(Math.hypot(from.x-to.x, from.y-to.y)*8)));
+  }
+
+  const tableSpot = { x: 374, y: 197 };
+  function fetchCoffee(guest, update) {
+    const duration = walkTime(guest, tableSpot);
+    const walking = { ...guest, ...tableSpot, seated: false, sleeping: false };
+    update(walking);
+    return setTimeout(() => update({ ...walking, coffee: !guest.coffee }), duration + 120);
+  }
+
+  globalThis.KnoedelRoom = { canWalk, walkBounds, palette, normalizeName, sofaCapacity, testKnöd, games, invitationTest, arrangeSofa, sit, walkTime, fetchCoffee };
 })();
