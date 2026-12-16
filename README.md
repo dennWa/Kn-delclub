@@ -41,3 +41,11 @@ Unter **Spiele** Europa (50 Länder einschließlich Kosovo, Zypern, Türkei und 
 Pro Ziel gibt es drei Versuche und maximal einen Punkt. Im Team teilt ihr die Versuche und seht den Partnerzeiger. Im Duell spielt ihr dieselben Ziele im eigenen Tempo. Mit Mausrad oder +/− zoomen, zum Verschieben ziehen. Punkte auf der Karte markieren kleine Staaten.
 
 Die vereinfachten Karten in `atlas.js` beruhen auf [Natural Earth 1:10m](https://www.naturalearthdata.com/downloads/10m-cultural-vectors/10m-admin-0-countries/) und [deutschlandGeoJSON](https://github.com/isellsoap/deutschlandGeoJSON) (DIVA-GIS). Europa zeigt einen Ausschnitt von 26° W bis 52° O und 34° bis 71,5° N.
+
+## Knödelkino
+
+Öffnet den Röhrenfernseher rechts neben dem Baum in der Live-Lounge. Ein eingefügter YouTube-Link erscheint als gemeinsamer Vorschlag. Über „Abspielen“ startet er sofort. „+ Anstellen“, Rechtsklick oder langes Drücken auf den Vorschlag hängen ihn an die Warteschlange. Alle können die Wiedergabe steuern. „Ausschalten“ leert auch die Liste.
+
+Mit × oder Escape kehrst du zur Lounge zurück. Der Player läuft mit 30 Prozent deiner Lautstärke weiter. Beim Öffnen des Fernsehers erhältst du wieder die ursprüngliche Lautstärke. Mit dem Mausrad zoomst du in der Lounge.
+
+YouTube muss die Einbettung erlauben. Wenn der Browser den automatischen Start blockiert, tippe im Video auf Play. Werbung und Qualität steuert YouTube für jeden Zuschauer einzeln. Der Server gleicht die Position alle drei Sekunden ab und wartet bei Ladepausen bis zu zehn Sekunden.

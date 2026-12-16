@@ -11,7 +11,7 @@
   function walkBounds(y) {
     return {
       left: Math.ceil(Math.max(28 + (297 - y) * .17, 187 - (y - 168) * 4.1)),
-      right: Math.floor(Math.min(491 - (297 - y) * .17, 333 + (y - 168) * 2.75)),
+      right: Math.floor(Math.min(611 - (297 - y) * .17, y < 203 ? 333 + (y - 168) * 2.75 : 590)),
     };
   }
 
@@ -51,7 +51,7 @@
   const tableSpot = { x: 374, y: 197 };
   function fetchCoffee(guest, update) {
     const duration = walkTime(guest, tableSpot);
-    const walking = { ...guest, ...tableSpot, seated: false, sleeping: false };
+    const walking = { ...guest, ...tableSpot, popcorn: false, seated: false, sleeping: false };
     update(walking);
     return setTimeout(() => update({ ...walking, coffee: !guest.coffee }), duration + 120);
   }

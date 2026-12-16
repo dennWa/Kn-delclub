@@ -1,3 +1,4 @@
+import { television } from './television.mjs';
 import { drawingTable } from './drawing.mjs';
 import { createMatch } from './match.mjs';
 import { randomUUID } from 'node:crypto';
@@ -15,12 +16,15 @@ const assets = new Map([
   ['/scene.js', ['scene.js', 'text/javascript']],
   ...['atlas.js', 'quiz.js', 'landkarte.js'].map(file => ['/' + file, [file, 'text/javascript']]),
   ['/landkarte.css', ['landkarte.css', 'text/css']],
+  ['/tv.js', ['tv.js', 'text/javascript']],
+  ['/tv.css', ['tv.css', 'text/css']],
   ['/studio.js', ['studio.js', 'text/javascript']],
   ['/games.css', ['games.css', 'text/css']],
   ...['travel.webp','painter.webp'].map(file => ['/' + file, [file,'image/webp']]),
   ['/room.js', ['room.js', 'text/javascript']],
 ]);
 
+const tv = television(broadcast);
 const painting = drawingTable(tell);
 const players = new Map();
 const invitations = new Map();
@@ -121,6 +125,7 @@ function connect(res, player) {
     history: [...history, ...player.privateHistory].sort((a, b) => a.time - b.time).slice(-50),
     fire,
     treeLights,
+    television: tv.view(),
     requests: [...invitations.values()].filter(request => request.to === player).map(requestView),
     gameRoom: player.gameRoom,
     match: player.match?.view(player),
@@ -129,6 +134,7 @@ function connect(res, player) {
   });
   res.on('close', () => {
     if (player.stream !== res) return;
+    tv.release(player.view.id);
     player.stream = null;
     scheduleLeave(player);
   });
@@ -211,7 +217,7 @@ function inviteToGame(player, action, now) {
 }
 
 function perform(player, action) {
-  const limits = { joinPaint: 250, leavePaint: 0, startPaint: 100, answerPaint: 100, nextPaint: 0, passPaint: 0, ink: 0, pointer: 30, guess: 0, next: 0, startMap: 0, leaveMap: 0, move: 75, chat: 450, tree: 250, fire: 250, sofa: 350, coffee: 350, sleep: 260, greet: 650, invite: 850, answer: 350 };
+  const limits = { tv: 0, watch: 250, joinPaint: 250, leavePaint: 0, startPaint: 100, answerPaint: 100, nextPaint: 0, passPaint: 0, ink: 0, pointer: 30, guess: 0, next: 0, startMap: 0, leaveMap: 0, move: 75, chat: 450, tree: 250, fire: 250, sofa: 350, coffee: 350, sleep: 260, greet: 650, invite: 850, answer: 350 };
   const kind = action?.type;
   if (!Object.hasOwn(limits, kind)) return [400, { error: 'Unbekannte Aktion.' }];
   const now = Date.now();
@@ -237,6 +243,7 @@ function perform(player, action) {
       const wasSeated = view.seated;
       view.x = Math.round(action.x);
       view.y = Math.round(action.y);
+      view.popcorn = false;
       view.seated = false;
       view.sleeping = false;
       broadcast('player', view);
@@ -263,9 +270,25 @@ function perform(player, action) {
       publicMessage(view, 'Hi ' + guest.name + '! 👋');
       break;
     }
+    case 'tv': {
+      const error = tv.act(player, action);
+      if (error) return [409, {error}];
+      break;
+    }
+    case 'watch':
     case 'sofa': {
       const seated = [...players.values()].filter(item => item.view.seated);
+      if (kind === 'watch') {
+        if (!view.seated && seated.length >= sofaCapacity) return [409, {error:'Alle Sofaplätze sind besetzt.'}];
+        view.popcorn = true;
+        view.sleeping = false;
+        if (view.seated) {
+          broadcast('player', view);
+          break;
+        }
+      }
       if (view.seated) {
+        view.popcorn = false;
         Object.assign(view, { seated: false, sleeping: false, x: 130, y: 202 });
         broadcast('player', view);
       } else {
@@ -357,7 +380,7 @@ const server = createServer(async (req, res) => {
         res.writeHead(200, {
           'Content-Type': asset[1] + '; charset=utf-8',
           'Cache-Control': 'no-cache',
-          'Content-Security-Policy': "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-ancestors 'none'",
+          'Content-Security-Policy': "default-src 'self'; script-src 'self' https://www.youtube.com https://s.ytimg.com; frame-src https://www.youtube.com https://www.youtube-nocookie.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://i.ytimg.com; frame-ancestors 'none'",
           'X-Content-Type-Options': 'nosniff',
         });
         res.end(req.method === 'HEAD' ? undefined : file);

@@ -4,3 +4,4 @@
 - Spieleliste | Knödelkompass + Montagsmaler (drawing.mjs, studio.js) | Chromium 3 Spieler, Touch 2, Karte Team/Duell.
 - Nach Änderungen Live-Vorschau prüfen + Startlink ans Antwortende. GitHub Pages zeigt älteres main, Multiplayer braucht Node.
 - Weihnachtslounge | scene.js + CSS-Schnee, Baumlicht per SSE, feste Sofaplätze, Kaffee bei Ankunft, Objektkonturen | Chromium 2 Fenster + mobil.
+- Knödelkino | tv.js, television.mjs, SSE, Links + Queue, Zoom, Popcorn | 2 Browser mit simuliertem Player OK, Cloud blockiert YouTube 403.

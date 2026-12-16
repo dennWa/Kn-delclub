@@ -16,11 +16,13 @@
   <script defer src="app.js"></script>
   <script defer src="landkarte.js"></script>
   <script defer src="studio.js"></script>
+  <script defer src="tv.js"></script>
+  <link rel="stylesheet" href="tv.css">
   <link rel="stylesheet" href="games.css">
 </head>
 <body>
   <main id="entry" class="entry">
-    <canvas id="entry-scene" width="520" height="320" aria-hidden="true"></canvas>
+    <canvas id="entry-scene" width="640" height="320" aria-hidden="true"></canvas>
     <div class="entry-card">
       <span class="mascot" aria-hidden="true"><i></i></span>
       <h1>Knödelclub</h1>
@@ -55,9 +57,10 @@
           <h1 class="sr-only">Kaminlounge</h1>
           <div class="map-space">
             <div id="map" class="map" tabindex="0" role="group" aria-label="Karte der Kaminlounge, mit Pfeiltasten begehbar">
-              <canvas id="scene" width="520" height="320" aria-hidden="true"></canvas>
+              <canvas id="scene" width="640" height="320" aria-hidden="true"></canvas>
               <div class="snow" aria-hidden="true"></div>
               <button id="tree" type="button" aria-label="Lichter am Weihnachtsbaum" title="Baumlichter umschalten" aria-pressed="true" disabled></button>
+              <button id="tv" type="button" aria-label="Knödelkino öffnen" title="Knödelkino öffnen"></button>
               <div id="avatars"></div>
               <button type="button" class="map-object sofa" id="sofa" aria-pressed="false" aria-label="Sofa" disabled><span aria-hidden="true">Hinsetzen</span></button>
               <button type="button" class="map-object coffee-table" id="coffee-table" aria-pressed="false" aria-label="Kaffee am Tisch" disabled><span aria-hidden="true">Kaffee nehmen</span></button>
@@ -68,6 +71,32 @@
               <noscript>Aktiviere JavaScript, um durch die Lounge zu laufen und zu chatten.</noscript>
             </div>
           </div>
+          <section id="cinema" aria-label="Fernsehecke" hidden>
+            <header><h2>Knödelkino</h2><button id="tv-close" aria-label="Zurück zur Lounge">×</button></header>
+            <form id="tv-form">
+              <input id="tv-link" type="url" aria-label="YouTube-Link" placeholder="YouTube-Link einfügen …" required>
+              <button>Abspielen</button>
+              <button type="button" id="tv-add">+ Warteschlange</button>
+            </form>
+            <div id="tube">
+              <div id="glass">
+                <div id="standby"><i>▶</i>Filmabend</div>
+                <div id="player"></div>
+              </div>
+              <div class="console"><i></i><i></i><b></b></div>
+            </div>
+            <div id="tv-controls">
+              <button id="tv-toggle">Pause</button>
+              <button data-seconds="-10" aria-label="10 Sekunden zurück">−10 s</button>
+              <button data-seconds="10" aria-label="10 Sekunden vor">+10 s</button>
+              <button id="tv-next">Weiter ▸</button>
+              <button id="tv-full">Vollbild</button>
+              <label>Ton <input id="tv-volume" type="range" min="0" max="100" value="80" aria-label="Meine Lautstärke"></label>
+              <button id="tv-off">⏻ Ausschalten</button>
+            </div>
+            <p id="tv-message" role="status"></p>
+            <div id="tv-list"></div>
+          </section>
         </div>
 
         <aside class="chat panel" aria-labelledby="chat-title">

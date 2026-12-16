@@ -36,7 +36,7 @@ let treeLights = true;
 let coffeeTimer;
 const tree = byId('tree');
 
-// Use the same 520 × 320 room coordinates for the outline and pointer target.
+// Use the same 640 × 320 room coordinates for the outline and pointer target.
 function outlineObject(button, bounds, contour) {
   const [x,y,width,height] = bounds;
   Object.assign(button.style, {
@@ -101,7 +101,7 @@ function showGuest(guest, animate) {
     element.type = 'button';
     element.className = 'avatar';
     element.classList.toggle('you', guest.id === client.id);
-    element.innerHTML = '<span class="avatar-body"><i></i><b></b><span class="mug"><span class="steam"></span><span class="steam"></span></span><span class="sleep-mark">Z z</span></span><span class="avatar-name"></span>';
+    element.innerHTML = '<span class="avatar-body"><i></i><b></b><span class="snack" aria-hidden="true"></span><span class="mug"><span class="steam"></span><span class="steam"></span></span><span class="sleep-mark">Z z</span></span><span class="avatar-name"></span>';
     element.addEventListener('click', () => openKnodMenu(guest.id, element));
     colorKnöd(element, guest.color);
     avatar = { element, timer: null };
@@ -112,6 +112,7 @@ function showGuest(guest, animate) {
   const { element } = avatar;
   element.classList.toggle('seated', Boolean(guest.seated));
   element.classList.toggle('sleeping', Boolean(guest.sleeping));
+  element.classList.toggle('popcorn', Boolean(guest.popcorn));
   element.classList.toggle('coffee', Boolean(guest.coffee));
   element.classList.toggle('crowded', guest.seated && guest.seatCount >= 4);
   const seatScale = guest.seated && guest.seatCount >= 4 ? .79 : 1;
@@ -243,11 +244,14 @@ async function start() {
       room.history.forEach(showMessage);
       showFire(room.fire);
       showTree(room.treeLights);
+      Cinema.sync(room.television);
       connection(true, 'Verbunden · Kaminlounge');
     });
     listen('player', guest => showGuest(guest, true));
     listen('leave', removeGuest);
     listen('chat', showMessage);
+    listen('tv', Cinema.sync);
+    listen('tv-clock', Cinema.clock);
     listen('fire', showFire);
     listen('tree', showTree);
     listen('paint', Studio.sync);
@@ -284,13 +288,13 @@ async function action(type, data) {
   if (!online) return false;
   if (staticPreview) {
     const guest = guests.get(client.id);
-    if (type === 'move' || type === 'sofa') {
+    if (type === 'move' || type === 'sofa' || type === 'watch') {
       clearTimeout(coffeeTimer);
       coffeeTimer = null;
     }
     if (type === 'tree') showTree(!treeLights);
     if (type === 'fire') showFire(!fireplace);
-    if (type === 'move') showGuest({ ...guest, x: data.x, y: data.y, seated: false, sleeping: false }, true);
+    if (type === 'move') showGuest({ ...guest, x: data.x, y: data.y, popcorn: false, seated: false, sleeping: false }, true);
     if (type === 'coffee' && !coffeeTimer) {
       coffeeTimer = KnoedelRoom.fetchCoffee(guest, next => {
         coffeeTimer = null;
@@ -298,8 +302,13 @@ async function action(type, data) {
       });
     }
     if (type === 'sleep') showGuest({ ...guest, sleeping: !guest.sleeping }, false);
+    if (type === 'watch') {
+      const current = {...guest, popcorn:true, sleeping:false};
+      if (!current.seated) KnoedelRoom.sit(current, [], false);
+      showGuest(current,true);
+    }
     if (type === 'sofa') {
-      const current = { ...guest, seated: !guest.seated, sleeping: false, x: 130, y: 202 };
+      const current = { ...guest, popcorn:false, seated: !guest.seated, sleeping: false, x: 130, y: 202 };
       if (current.seated) KnoedelRoom.sit(current, [], data?.right);
       showGuest(current, true);
     }
