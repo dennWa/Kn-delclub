@@ -29,7 +29,7 @@
 
   const sofaCapacity = 5;
   const testKnöd = { id: 'momo', name: 'Momo', color: 2, x: 369, y: 259, bot: true };
-  const games = [];
+  const games = [{ id: 'map', name: 'Landkarte' }];
   const invitationTest = { id: 'test', name: 'Einladung testen' };
 
   function arrangeSofa(guests) {

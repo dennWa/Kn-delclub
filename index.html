@@ -10,7 +10,11 @@
   <link rel="stylesheet" href="style.css">
   <script defer src="room.js"></script>
   <script defer src="scene.js"></script>
+  <link rel="stylesheet" href="landkarte.css">
+  <script defer src="atlas.js"></script>
+  <script defer src="quiz.js"></script>
   <script defer src="app.js"></script>
+  <script defer src="landkarte.js"></script>
 </head>
 <body>
   <main id="entry" class="entry">
@@ -102,24 +106,49 @@
       </section>
 
       <section id="games" class="panel games" role="tabpanel" aria-labelledby="games-tab" hidden>
-        <div class="room-heading">
-          <div class="room-icon" aria-hidden="true">✦</div>
-          <div><h1>Spiele</h1><p>Hier ziehen eure Spiele ein.</p></div>
-        </div>
-        <div class="games-body">
-          <div class="empty-games">
-            <span aria-hidden="true">✦</span>
-            <h2>Platz für euer erstes Spiel</h2>
-            <p>Hier findest du später die Spiele für deinen Knöd.</p>
-          </div>
-          <fieldset id="play-modes">
-            <legend>Wie möchtest du spielen?</legend>
-            <div class="mode-options">
-              <label><input type="radio" name="mode" value="solo" checked><span><b>Solo</b><small>Für einen Knöd</small></span></label>
-              <label><input type="radio" name="mode" value="friends"><span><b>Mit Freunden</b><small>Für mehrere Knödel</small></span></label>
+        <aside>
+          <div class="atlas-brand"><span>✥</span> Landkarte</div>
+          <div id="setup">
+            <h2>Welche Karte?</h2>
+            <div class="choices" id="regions">
+              <button data-map="eu" aria-pressed="true">Europa<small>50 Länder</small></button>
+              <button data-map="de" aria-pressed="false">Deutschland<small>16 Bundesländer</small></button>
             </div>
-          </fieldset>
-          <div id="friends-mode" hidden><button type="button" id="games-invite">Freunde in die Lounge einladen</button></div>
+            <h2>Spielmodus</h2>
+            <div class="choices" id="modes">
+              <button data-mode="solo" aria-pressed="true">Solo<small>Alleine üben</small></button>
+              <button data-mode="team" aria-pressed="false">Miteinander<small>Eine Karte, gemeinsame Versuche</small></button>
+              <button data-mode="duel" aria-pressed="false">Gegeneinander<small>Jeder spielt auf seiner Karte</small></button>
+            </div>
+            <div id="partner" hidden>
+              <select id="opponent" aria-label="Mitspieler"></select>
+              <button id="games-invite">Link zur Lounge teilen</button>
+            </div>
+            <p id="rules">Finde jedes Ziel in bis zu drei Versuchen. Jeder Treffer bringt einen Punkt.</p>
+            <button class="primary" id="begin">Spiel starten</button>
+          </div>
+          <div id="round" hidden>
+            <p id="players"></p>
+            <progress id="progress"></progress>
+            <p id="count"></p>
+            <h2 id="target"></h2>
+            <div id="tries"></div>
+            <p id="feedback" aria-live="polite"></p>
+            <strong id="points"></strong>
+            <button class="primary" id="next">Weiter →</button>
+          </div>
+          <p id="map-status" role="status"></p>
+          <button id="exit-map" hidden>Spiel verlassen</button>
+        </aside>
+        <div id="ocean">
+          <div id="map-label"></div>
+          <div class="compass" aria-hidden="true">N<br>✧</div>
+          <svg id="atlas" xmlns="http://www.w3.org/2000/svg" aria-label="Stumme Karte">
+            <g id="land"></g>
+            <g id="pin" visibility="hidden"><circle r="14"/></g>
+            <g id="remote" visibility="hidden"><path d="M0 0 L6 24 L12 15 L23 13 Z"/><text x="17" y="30"></text></g>
+          </svg>
+          <div id="zoom"><button aria-label="Vergrößern">+</button><button aria-label="Verkleinern">−</button><button aria-label="Ganze Karte">⛶</button></div>
         </div>
       </section>
     </main>

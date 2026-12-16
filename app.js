@@ -139,6 +139,7 @@ function updateMembers() {
     fragment.append(entry);
   }
   memberList.replaceChildren(fragment);
+  Landkarte.members();
 }
 
 function showMessage(message) {
@@ -196,6 +197,7 @@ async function start() {
       }
       room.players.forEach(guest => showGuest(guest, false));
       updateMembers();
+      Landkarte.sync(room.match);
       chatLog.querySelectorAll('.chat-entry').forEach(entry => entry.remove());
       for (const id of requestCards.keys()) removeRequest(id);
       room.requests?.forEach(showGameRequest);
@@ -214,10 +216,16 @@ async function start() {
     listen('leave', removeGuest);
     listen('chat', showMessage);
     listen('fire', showFire);
+    listen('match', Landkarte.sync);
+    listen('pointer', Landkarte.pointer);
     listen('game-request', showGameRequest);
     listen('game-result', result => {
       if (result.requestId) removeRequest(result.requestId);
-      if (result.name) status.lastElementChild.textContent = result.name + (result.result === 'declined' ? ' hat abgelehnt.' : ' konnte die Einladung nicht annehmen.');
+      if (result.name) {
+        const message = result.name + (result.result === 'declined' ? ' hat abgelehnt.' : ' konnte die Einladung nicht annehmen.');
+        status.lastElementChild.textContent = message;
+        if (!byId('games').hidden) byId('map-status').textContent = message;
+      }
     });
     listen('game-room', event => {
       if (event.requestId) removeRequest(event.requestId);
@@ -356,7 +364,7 @@ byId('leave-whisper').addEventListener('click', () => {
 function openGameInvite(guest) {
   gamePartner = guest;
   byId('game-invite-title').textContent = guest.name + ' einladen';
-  const options = [invitationTest, ...games].map(game => new Option(game.name, game.id));
+  const options = (guest.bot ? [invitationTest] : [...games, invitationTest]).map(game => new Option(game.name, game.id));
   byId('game-choice').replaceChildren(...options);
   byId('game-invite-help').textContent = games.length ? '' : 'Sobald Spiele da sind, kannst du sie hier auswählen. Für jetzt könnt ihr die Einladung testen.';
   gameInviteDialog.showModal();
@@ -401,6 +409,7 @@ function showGameRequest(request) {
   }
   requestCards.set(request.id, card);
   gameNotices.append(card);
+  if (!byId('games').hidden) selectTab(tabs[0]);
 }
 
 function showGameRoom(room, open) {
@@ -481,10 +490,6 @@ for (const tab of tabs) {
     next.focus();
   });
 }
-
-byId('play-modes').addEventListener('change', event => {
-  byId('friends-mode').hidden = event.target.value !== 'friends';
-});
 
 function invite() {
   byId('copy-status').textContent = '';

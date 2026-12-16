@@ -1,0 +1,252 @@
+const Landkarte = (() => {
+  const svg = byId('atlas');
+  const land = byId('land');
+  const remote = byId('remote');
+  const pin = byId('pin');
+  const opponent = byId('opponent');
+  const begin = byId('begin');
+  const notice = byId('map-status');
+  const next = byId('next');
+  let region = 'eu';
+  let mode = 'solo';
+  let match, solo, board, drag;
+  let scale = 1;
+  let lastPointer = 0;
+  let pointerTimer;
+
+  function members() {
+    const previous = opponent.value;
+    const peers = [...guests.values()].filter(item => item.id !== client?.id && !item.bot);
+    opponent.replaceChildren(...peers.map(item => new Option(item.name, item.id)));
+    if (peers.some(item => item.id === previous)) opponent.value = previous;
+    if (!peers.length) opponent.add(new Option('Noch niemand in der Lounge', ''));
+    begin.disabled = !match && mode !== 'solo' && !opponent.value;
+  }
+
+  function zoom(value, focus) {
+    const old = svg.viewBox.baseVal;
+    const width = atlas[region].width;
+    const ratio = scale / value;
+    const x = focus ? focus.x + (old.x - focus.x) * ratio : -35;
+    const y = focus ? focus.y + (old.y - focus.y) * ratio : -35;
+    scale = value;
+    const w = (width + 70) / scale;
+    const h = 870 / scale;
+    svg.setAttribute('viewBox', [
+      Math.max(-35, Math.min(width + 35 - w, x)),
+      Math.max(-35, Math.min(835 - h, y)), w, h,
+    ].join(' '));
+  }
+
+  function draw() {
+    byId('map-label').textContent = region === 'eu' ? 'Europa' : 'Deutschland';
+    const areas = atlas[region].regions;
+    land.innerHTML = areas.map((area, i) =>
+      '<g data-id="' + i + '"><path d="' + area.d + '"/></g>').join('');
+    for (const [i, area] of areas.entries()) {
+      if (!area.dot) continue;
+      const group = land.querySelector('[data-id="' + i + '"]');
+      group.insertAdjacentHTML('beforeend', '<circle cx="' + area.x + '" cy="' + area.y + '" r="6"/>');
+      land.append(group);
+    }
+    zoom(1);
+    pin.setAttribute('visibility', 'hidden');
+    remote.setAttribute('visibility', 'hidden');
+  }
+
+  function setup() {
+    byId('setup').hidden = !!match?.seat;
+    byId('round').hidden = true;
+    byId('exit-map').hidden = !match;
+    byId('rules').textContent = {
+      solo: 'Finde jedes Ziel in bis zu drei Versuchen. Jeder Treffer bringt einen Punkt.',
+      team: 'Ihr teilt drei Versuche pro Ziel und seht den Mauszeiger des anderen. Jeder Treffer zählt einen Punkt.',
+      duel: 'Gleiche Ziele, eigenes Tempo. Drei Versuche pro Ziel, ein Punkt pro Treffer. Wer mehr Punkte hat, gewinnt.',
+    }[mode];
+    byId('partner').hidden = !!match || mode === 'solo';
+    byId('exit-map').textContent = 'Spiel verlassen';
+    begin.textContent = match || mode === 'solo' ? 'Spiel starten' : 'Zum Spiel einladen';
+    for (const button of document.querySelectorAll('.choices button')) {
+      button.hidden = !!match && button.dataset.mode === 'solo';
+      button.setAttribute('aria-pressed', button.dataset.map === region || button.dataset.mode === mode);
+    }
+    members();
+    land.classList.remove('active');
+    draw();
+  }
+
+  for (const button of document.querySelectorAll('.choices button')) {
+    button.onclick = () => {
+      mode = button.dataset.mode || mode;
+      region = button.dataset.map || region;
+      notice.textContent = '';
+      setup();
+    };
+  }
+
+  async function send(type, extra = {}) {
+    const data = { ...extra, id: match?.id, revision: board?.revision };
+    if (match) {
+      if (!await action(type, data)) notice.textContent = 'Verbindung prüfen und erneut versuchen.';
+    } else if (solo) {
+      MapQuiz.update(solo, 0, { type, ...data });
+      render(MapQuiz.view(solo, 0));
+    }
+  }
+
+  begin.onclick = async () => {
+    notice.textContent = '';
+    if (match) return send('startMap', { map: region, mode });
+    if (mode === 'solo') {
+      solo = MapQuiz.start(region, mode);
+      render(MapQuiz.view(solo, 0));
+    } else {
+      const sent = await action('invite', { target: opponent.value, game: 'map' });
+      notice.textContent = sent ? 'Einladung gesendet. Warte auf Antwort …' : status.lastElementChild.textContent;
+    }
+  };
+
+  function sync(value) {
+    if (!value && !match) return;
+    if (!value && board?.scores) {
+      match = null;
+      return;
+    }
+    const entering = value && value.id !== match?.id;
+    match = value;
+    solo = null;
+    notice.textContent = '';
+    if (entering) {
+      selectTab(byId('games-tab'));
+      if (mode === 'solo') mode = 'team';
+      remote.querySelector('text').textContent = match.names[1 - match.seat];
+    }
+    if (match?.board) {
+      if (match.board.scores) remote.setAttribute('visibility', 'hidden');
+      if (entering || !board || region !== match.board.map) {
+        region = match.board.map;
+        draw();
+      }
+      mode = match.board.mode;
+      render(match.board);
+    } else {
+      board = null;
+      setup();
+      if (!match) notice.textContent = 'Spielraum geschlossen.';
+      else if (match.seat) notice.textContent = match.names[0] + ' wählt Karte und Spielmodus …';
+      else notice.textContent = match.names[1] + ' ist bereit.';
+    }
+  }
+
+  function render(state) {
+    const areas = atlas[region].regions;
+    if (board?.index !== state.index || state.revealed) zoom(1);
+    board = state;
+    const done = state.index === areas.length;
+    const target = areas[state.target];
+    const hit = state.hits.includes(state.target);
+    byId('setup').hidden = true;
+    byId('round').hidden = false;
+    byId('exit-map').hidden = false;
+    byId('exit-map').textContent = done ? 'Zur Spielauswahl' : 'Spiel verlassen';
+    byId('players').textContent = match ? match.names.join(mode === 'team' ? ' & ' : ' gegen ') : 'Solo';
+    byId('progress').max = areas.length;
+    byId('progress').value = state.hits.length + state.misses.length;
+    byId('count').textContent = done ? 'Ergebnis' : 'Frage ' + (state.index + 1) + ' von ' + areas.length;
+    byId('target').textContent = done ? 'Geschafft!' : target.name;
+    byId('tries').textContent = done ? '' : '●'.repeat(3 - state.wrong.length) + '○'.repeat(state.wrong.length);
+    byId('points').textContent = state.hits.length + ' / ' + areas.length + ' Punkte';
+    const feedback = byId('feedback');
+    feedback.textContent = state.wrong.length ? 'Daneben. Versuch es noch einmal.' : 'Klicke auf die gesuchte Fläche.';
+    if (state.revealed) feedback.textContent = hit ? 'Richtig! +1 Punkt' : 'Aufgedeckt. Kein Punkt.';
+    if (done) {
+      feedback.textContent = state.misses.length ? 'Aufgedeckt: ' + state.misses.map(id => areas[id].name).join(', ') : 'Alle gefunden!';
+      if (mode === 'duel') {
+        const scores = state.scores;
+        byId('target').textContent = 'Warte auf das Duell-Ergebnis …';
+        if (scores) {
+          const difference = scores[match.seat] - scores[1 - match.seat];
+          byId('target').textContent = difference === 0 ? 'Unentschieden' : difference > 0 ? 'Gewonnen!' : 'Verloren';
+          byId('points').textContent = match.names.map((name, i) => name + ' · ' + scores[i]).join(' / ');
+        }
+      }
+    }
+    next.hidden = !state.revealed;
+    next.textContent = state.index === areas.length - 1 ? 'Ergebnis ansehen' : 'Weiter →';
+    land.classList.toggle('active', !done && !state.revealed);
+    for (const group of land.children) {
+      const i = Number(group.dataset.id);
+      let color = '';
+      if (state.hits.includes(i)) color = 'hit';
+      if (state.misses.includes(i)) color = 'miss';
+      if (!state.revealed && state.wrong.includes(i)) color = 'wrong';
+      if (hit && i === state.target) color = 'correct';
+      group.setAttribute('class', color);
+    }
+    pin.setAttribute('visibility', state.revealed ? 'visible' : 'hidden');
+    if (state.revealed) pin.setAttribute('transform', 'translate(' + target.x + ' ' + target.y + ')');
+  }
+
+  next.onclick = () => send('next');
+  byId('exit-map').onclick = () => {
+    if (match && !board?.scores) return send('leaveMap');
+    if (match) {
+      send('leaveMap');
+      match = null;
+    }
+    solo = board = null;
+    setup();
+  };
+
+  function point(event) {
+    return new DOMPoint(event.clientX, event.clientY).matrixTransform(svg.getScreenCTM().inverse());
+  }
+  function pointer(data) {
+    if (data.id !== match?.id || mode !== 'team') return;
+    remote.setAttribute('transform', 'translate(' + data.x + ' ' + data.y + ')');
+    remote.setAttribute('visibility', 'visible');
+    clearTimeout(pointerTimer);
+    pointerTimer = setTimeout(() => remote.setAttribute('visibility', 'hidden'), 2200);
+  }
+  svg.onpointerdown = event => {
+    if (!event.isPrimary || event.button !== 0) return;
+    drag = { start: point(event), x: event.clientX, y: event.clientY, area: event.target.closest('[data-id]') };
+    svg.setPointerCapture(event.pointerId);
+  };
+  svg.onpointermove = event => {
+    const { x, y } = point(event);
+    if (drag && Math.hypot(event.clientX - drag.x, event.clientY - drag.y) > 5) drag.moved = true;
+    if (drag?.moved) {
+      const box = svg.viewBox.baseVal;
+      box.x += drag.start.x - x;
+      box.y += drag.start.y - y;
+      zoom(scale, {x,y});
+    }
+    if (match && board && mode === 'team' && performance.now() - lastPointer > 55) {
+      lastPointer = performance.now();
+      action('pointer', { id: match.id, x, y });
+    }
+  };
+  svg.onpointercancel = () => { drag = null; };
+  svg.onpointerup = () => {
+    if (drag?.area && !drag.moved && land.classList.contains('active')) {
+      send('guess', { region: Number(drag.area.dataset.id) });
+    }
+    drag = null;
+  };
+  function magnify(step, focus) {
+    zoom(Math.max(1, Math.min(8, scale * step)), focus);
+  }
+  svg.addEventListener('wheel', event => {
+    event.preventDefault();
+    magnify(event.deltaY < 0 ? 1.3 : 1 / 1.3, point(event));
+  }, { passive: false });
+  [...byId('zoom').children].forEach((button, i) => {
+    button.onclick = () => {
+      const box = svg.viewBox.baseVal;
+      magnify([1.6, 1 / 1.6, 0][i], { x: box.x + box.width / 2, y: box.y + box.height / 2 });
+    };
+  });
+  setup();
+  return { members, sync, pointer };
+})();

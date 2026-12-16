@@ -200,18 +200,6 @@ h1 { font-size: 19px; line-height: 1.15; }
 
 
 
-.games-body { max-width: 550px; margin-inline: auto; padding: clamp(15px, 4vw, 35px); }
-.empty-games { padding: 24px 12px; text-align: center; border: 1px dashed #745165; border-radius: 7px; background: #3b2b39; }
-.empty-games > span { color: #d798a9; font-size: 26px; }
-.empty-games h2 { font-size: 17px; }
-.empty-games p { margin-top: 5px; color: var(--muted); }
-fieldset { margin: 18px 0 0; padding: 0; border: 0; }
-legend { margin-bottom: 6px; padding: 0; font-weight: bold; }
-.mode-options { display: grid; grid-template-columns: repeat(2, 1fr); gap: 7px; }
-.mode-options label { display: flex; align-items: center; gap: 6px; padding: 8px; border: 1px solid #755263; border-radius: 5px; background: #392b36; cursor: pointer; }
-.mode-options label:has(:checked) { background: #593b4b; border-color: #a97585; }
-.mode-options small { display: block; color: var(--muted); }
-#friends-mode button { margin-top: 10px; padding: 5px 9px; }
 dialog { width: min(390px, calc(100vw - 28px)); padding: 0; border: 1px solid #8c6170; border-radius: 8px; color: var(--ink); background: #382a35; box-shadow: 0 10px 44px #21183760; }
 dialog::backdrop { background: #2a233766; }
 .dialog-body { padding: 17px; }

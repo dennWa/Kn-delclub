@@ -1,3 +1,4 @@
+import { createMatch } from './match.mjs';
 import { randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
@@ -11,6 +12,8 @@ const assets = new Map([
   ['/style.css', ['style.css', 'text/css']],
   ['/app.js', ['app.js', 'text/javascript']],
   ['/scene.js', ['scene.js', 'text/javascript']],
+  ...['atlas.js', 'quiz.js', 'landkarte.js'].map(file => ['/' + file, [file, 'text/javascript']]),
+  ['/landkarte.css', ['landkarte.css', 'text/css']],
   ['/room.js', ['room.js', 'text/javascript']],
 ]);
 
@@ -55,6 +58,7 @@ function broadcast(event, data) {
 function scheduleLeave(player) {
   clearTimeout(player.leave);
   player.leave = setTimeout(() => {
+    player.match?.leave();
     players.delete(player.token);
     if (player.announced) broadcast('leave', player.view.id);
     if (player.view.seated) syncSofa();
@@ -110,6 +114,7 @@ function connect(res, player) {
     fire,
     requests: [...invitations.values()].filter(request => request.to === player).map(requestView),
     gameRoom: player.gameRoom,
+    match: player.match?.view(player),
   });
   res.on('close', () => {
     if (player.stream !== res) return;
@@ -158,6 +163,15 @@ function finishInvitation(request, result) {
     tell(request.to, 'game-result', { result, requestId: request.id });
     return;
   }
+  if (request.game.id === 'map') {
+    tell(request.to, 'game-result', { requestId: request.id });
+    if (request.from.match || request.to.match) {
+      tell(request.from, 'game-result', { result: 'expired', name: request.to.view.name });
+      return;
+    }
+    createMatch([request.from, request.to], tell);
+    return;
+  }
   const guest = request.to?.view ?? testKnöd;
   const room = {
     id: randomUUID(),
@@ -175,6 +189,7 @@ function inviteToGame(player, action, now) {
   const guest = action.target === testKnöd.id ? testKnöd : null;
   const peer = guest ? null : activeGuest(action.target);
   const game = [invitationTest, ...games].find(item => item.id === action.game);
+  if (game?.id === 'map' && (guest || player.match || peer?.match)) return [409, { error: 'Wähle einen freien Mitspieler.' }];
   if ((!guest && !peer?.stream) || peer === player || !game) return [400, { error: 'Diese Einladung ist gerade nicht möglich.' }];
   if ([...invitations.values()].some(request => request.from === player)) return [409, { error: 'Eine Einladung von dir ist noch offen.' }];
   const request = { id: randomUUID(), from: player, to: peer, game, expires: now + 60_000 };
@@ -185,7 +200,7 @@ function inviteToGame(player, action, now) {
 }
 
 function perform(player, action) {
-  const limits = { move: 75, chat: 450, fire: 250, sofa: 350, coffee: 350, sleep: 260, greet: 650, invite: 850, answer: 350 };
+  const limits = { pointer: 30, guess: 0, next: 0, startMap: 0, leaveMap: 0, move: 75, chat: 450, fire: 250, sofa: 350, coffee: 350, sleep: 260, greet: 650, invite: 850, answer: 350 };
   const kind = action?.type;
   if (!Object.hasOwn(limits, kind)) return [400, { error: 'Unbekannte Aktion.' }];
   const now = Date.now();
@@ -193,6 +208,13 @@ function perform(player, action) {
   player.times[kind] = now;
   const view = player.view;
   switch (kind) {
+    case 'guess':
+    case 'next':
+    case 'startMap':
+    case 'leaveMap':
+    case 'pointer':
+      player.match?.act(player, action);
+      break;
     case 'move':
       if (!canWalk(action.x, action.y)) return [400, { error: 'Dort ist kein Gehweg.' }];
       const wasSeated = view.seated;

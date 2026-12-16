@@ -1,2 +1,3 @@
 - Vor Repo-Arbeit lesen. Pro Aufgabe: Änderung | Umsetzung | Prüfung | offen.
 - GitHub-Schreibtest | Connector, Testbranch von main, diese Datei | Commit | keine.
+- Landkarte | atlas.js Daten, quiz.js Regeln, match.mjs SSE, landkarte.js UI | Chromium solo EU 50/50, Team + Duell DE 15:16 | Städte später.

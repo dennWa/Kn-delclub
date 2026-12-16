@@ -28,4 +28,10 @@ Für die gemeinsame Lounge ist eine laufende Node-Instanz nötig. So geht es zum
 
 Für andere Anbieter gilt dasselbe Prinzip. `PORT` und `HOST` lassen sich per Umgebung einstellen. Ein vorgeschalteter Proxy muss den Ereignisstrom unter `/events` unverzögert durchreichen. Chatverlauf und Kaminzustand liegen im Arbeitsspeicher dieser Instanz.
 
-Im Spiele-Tab sind die Modi „Solo“ und „Mit Freunden“ auswählbar. Dort kommen die Spiele hinzu, sobald die Titel feststehen.
+## Landkarte
+
+Unter **Spiele** Europa (50 Länder einschließlich Kosovo, Zypern, Türkei und Südkaukasus) oder Deutschland (16 Bundesländer) wählen. Solo funktioniert auch in der Dateivorschau. Für zwei Personen in der Live-Lounge „Miteinander“ oder „Gegeneinander“ wählen und den anderen Knöd einladen. Nach der Zusage startet der Gastgeber das Spiel.
+
+Pro Ziel gibt es drei Versuche und maximal einen Punkt. Im Team teilt ihr die Versuche und seht den Partnerzeiger. Im Duell spielt ihr dieselben Ziele im eigenen Tempo. Mit Mausrad oder +/− zoomen, zum Verschieben ziehen. Punkte auf der Karte markieren kleine Staaten.
+
+Die vereinfachten Karten in `atlas.js` beruhen auf [Natural Earth 1:10m](https://www.naturalearthdata.com/downloads/10m-cultural-vectors/10m-admin-0-countries/) und [deutschlandGeoJSON](https://github.com/isellsoap/deutschlandGeoJSON) (DIVA-GIS). Europa zeigt einen Ausschnitt von 26° W bis 52° O und 34° bis 71,5° N.
