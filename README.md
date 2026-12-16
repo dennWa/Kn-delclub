@@ -1,5 +1,7 @@
 # Knödelclub
 
+[Spielbare Vorschau auf GitHub Pages](https://dennwa.github.io/Kn-delclub/) · Lounge ansehen und Landkarte solo spielen.
+
 Öffne `index.html` per Doppelklick für eine Vorschau mit einem Knöd und Kamin. Für gemeinsamen Chat und mehrere Knödel starte die Lounge mit Node.js. In PowerShell:
 
 ```powershell

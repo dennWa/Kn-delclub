@@ -1,5 +1,5 @@
 const { canWalk, walkBounds, palette, normalizeName, testKnöd, games, invitationTest, arrangeSofa } = globalThis.KnoedelRoom;
-const filePreview = location.protocol === 'file:';
+const staticPreview = location.protocol === 'file:' || location.hostname.endsWith('.github.io');
 
 const byId = id => document.getElementById(id);
 const map = byId('map');
@@ -43,7 +43,7 @@ function connection(available, text) {
   status.classList.toggle('online', online);
   status.lastElementChild.textContent = text;
   for (const control of [messageInput, emojiToggle, byId('send'), fire, sofa, coffeeTable]) {
-    control.disabled = !online || (filePreview && (control === messageInput || control === emojiToggle || control.id === 'send'));
+    control.disabled = !online || (staticPreview && (control === messageInput || control === emojiToggle || control.id === 'send'));
   }
 }
 
@@ -246,7 +246,7 @@ async function start() {
 
 async function action(type, data) {
   if (!online) return false;
-  if (filePreview) {
+  if (staticPreview) {
     const guest = guests.get(client.id);
     if (type === 'fire') showFire(!fireplace);
     if (type === 'move') showGuest({ ...guest, x: data.x, y: data.y, seated: false, sleeping: false }, true);
@@ -308,7 +308,7 @@ function openKnodMenu(id, anchor) {
   const guest = guests.get(id);
   if (!guest || !online) return;
   const own = id === client.id;
-  if (own ? !guest.seated : filePreview) return;
+  if (own ? !guest.seated : staticPreview) return;
   menuGuest = id;
   byId('knod-menu-name').textContent = guest.name + (guest.bot ? ' · Testknöd' : '');
   for (const button of knodMenu.querySelectorAll('button')) {
@@ -493,8 +493,8 @@ for (const tab of tabs) {
 
 function invite() {
   byId('copy-status').textContent = '';
-  inviteLink.value = filePreview ? 'http://127.0.0.1:3000/' : new URL('./', location.href).href;
-  if (filePreview) byId('invite-help').textContent = 'Starte den lokalen Server für Chat und Einladungen.';
+  inviteLink.value = new URL('./', location.href).href;
+  if (staticPreview) byId('invite-help').textContent = 'Dieser Link öffnet die Vorschau. Für gemeinsames Spielen braucht ihr die Adresse der Live-Lounge.';
   inviteDialog.showModal();
   inviteLink.select();
 }
@@ -514,7 +514,7 @@ byId('copy-link').addEventListener('click', async () => {
 });
 
 paintLounge(byId('entry-scene'), true);
-if (filePreview) {
+if (staticPreview) {
   byId('enter-label').textContent = 'Vorschau betreten';
   byId('entry-preview').hidden = false;
   byId('chat-preview').hidden = false;
@@ -534,11 +534,11 @@ byId('entry-form').addEventListener('submit', event => {
   byId('entry').hidden = true;
   document.querySelector('.club').hidden = false;
   showFire(true);
-  if (filePreview) {
+  if (staticPreview) {
     client = { id: 'preview' };
     showGuest({ id: client.id, name, color: 0, x: 247, y: 241 }, false);
     messageInput.placeholder = 'Live-Chat braucht den Server';
-    connection(true, 'Dateivorschau');
+    connection(true, 'Vorschau');
   } else {
     void start();
   }

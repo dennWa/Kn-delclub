@@ -67,7 +67,8 @@ const Landkarte = (() => {
     byId('exit-map').textContent = 'Spiel verlassen';
     begin.textContent = match || mode === 'solo' ? 'Spiel starten' : 'Zum Spiel einladen';
     for (const button of document.querySelectorAll('.choices button')) {
-      button.hidden = !!match && button.dataset.mode === 'solo';
+      button.hidden = (match && button.dataset.mode === 'solo') ||
+        (staticPreview && button.dataset.mode && button.dataset.mode !== 'solo');
       button.setAttribute('aria-pressed', button.dataset.map === region || button.dataset.mode === mode);
     }
     members();
