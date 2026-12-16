@@ -1,4 +1,4 @@
-function paintLounge(canvas, lit, treeLights = true) {
+function paintLounge(canvas, lit, treeLights = true, roomLight = 100) {
   const ctx = canvas.getContext('2d');
   const box = (x, y, w, h, color) => {
     ctx.fillStyle = color;
@@ -134,7 +134,7 @@ function paintLounge(canvas, lit, treeLights = true) {
   box(315, 60, 28, 34, '#ce966b');
   box(318, 63, 22, 28, '#f1ccac');
   path([[321, 73], [325, 71], [329, 74], [333, 71], [337, 73], [337, 77], [329, 84], [321, 77]], '#aa5c72');
-  glow(199, 80, 31, '#ffca7769');
+  glow(199, 80, 31, 'rgba(255,202,119,'+roomLight*.0041+')');
   oval(199, 157, 17, 4, '#51374070');
   box(198, 82, 4, 71, '#5a3b43');
   box(199, 85, 2, 67, '#d19368');
@@ -351,41 +351,75 @@ function paintLounge(canvas, lit, treeLights = true) {
   box(403, 153, 1, 4, '#ffe2b962');
   box(417, 158, 1, 4, '#ffe2b962');
 
-  // Walnut television cabinet and rabbit-ear aerial.
-  oval(542, 182, 53, 8, '#39253277');
-  for (const x of [501, 574]) box(x, 168, 8, 15, '#563533');
-  box(495, 149, 93, 26, '#4d302e');
-  box(498, 152, 87, 19, '#885042');
-  for (const x of [501, 558]) {
-    box(x, 154, 24, 15, '#aa674a');
-    box(x+9, 159, 6, 3, '#eab576');
+  // Low TV stand facing the sofa, with the back and right side visible.
+  oval(126, 264, 52, 11, '#422a3c77');
+  box(87, 250, 7, 15, '#523132');
+  box(158, 250, 7, 15, '#523132');
+  path([[78,244],[159,235],[173,244],[173,255],[86,266],[78,258]], '#593336');
+  path([[78,244],[159,235],[173,244],[86,255]], '#dba271');
+  path([[86,255],[173,244],[173,255],[86,266]], '#9a6249');
+  path([[88,223],[153,216],[167,224],[163,248],[91,257],[84,248]], '#563739');
+  path([[88,223],[153,216],[167,224],[100,231]], '#d5a176');
+  path([[100,231],[167,224],[163,248],[96,256]], '#8b5a48');
+  path([[88,223],[100,231],[96,256],[84,248]], '#b77758');
+  path([[103,232],[160,226],[157,246],[101,253]], '#664840');
+  for (let y=234;y<245;y+=3) {
+    path([[109,y],[149,y-5],[149,y-3],[109,y+2]], '#3d2c33');
   }
-  box(528, 153, 27, 16, '#442c35');
-  for (const [y,color] of [[165,'#a86469'],[161,'#628b83'],[157,'#dca26e']]) box(530,y,21,3,color);
-  box(490, 146, 102, 6, '#613739');
-  box(490, 145, 102, 3, '#e0a16c');
-  for (const side of [-1,1]) {
-    path([[538,86],[538+side*22,61],[540+side*22,61],[542,86]],'#392934');
-    oval(539+side*22,61,2,2,'#efc196');
+  box(141, 242, 7, 3, '#ccb091');
+  box(110, 249, 3, 2, '#c8916e');
+  path([[118,222],[129,221],[134,225],[121,227]], '#4c3538');
+  for (const [x,y] of [[105,201],[144,195]]) {
+    path([[123,224],[x,y],[x+2,y],[126,224]], '#41333b');
+    oval(x+1,y,2,2,'#d7ad88');
   }
-  oval(540,86,11,6,'#392734');
-  box(499,84,84,61,'#412532');
-  box(501,86,80,56,'#ac6544');
-  box(502,86,78,2,'#e5a56d');
-  box(504,90,61,49,'#5e393a');
-  box(506,92,57,45,'#291e2b');
-  box(508,94,53,41,'#494353');
-  path([[510,96],[549,96],[510,114]],'#60596a');
-  for (const y of [98,112]) {
-    oval(573,y,6,6,'#573236');
-    oval(573,y-1,4,4,'#e4ad76');
-    box(572,y-5,2,5,'#744138');
-  }
-  for (let y=122;y<136;y+=3) box(568,y,10,1,'#482733');
-  box(571,138,4,2,'#ff815d');
+
+  // Festive ribbons and parcels at the edge of the room.
   for (let x=456;x<=573;x+=13) {
     const y = Math.round(47+6*Math.sin((x-456)/117*Math.PI));
     glow(x,y,10,'#ffc57766');
     box(x,y,3,3,'#ffdc9a');
   }
+  for (const [x,y] of [[164,56],[397,63],[480,55],[557,58]]) {
+    path([[x-8,y-4],[x,y-1],[x+8,y-5],[x+7,y+3],[x+1,y+1],
+      [x+6,y+9],[x+2,y+8],[x,y+3],[x-3,y+10],[x-6,y+7],[x-2,y+1],[x-8,y+3]], '#a72e47');
+    box(x-1,y-2,3,4,'#e66c67');
+    box(x-6,y-2,3,1,'#e78678');
+  }
+  for (const [x,y,w,h,color] of [[511,168,26,17,'#ac3f50'],[537,156,22,25,'#427568'],[551,175,24,17,'#ae754d']]) {
+    oval(x+w/2,y+h,w/2+3,4,'#45293966');
+    box(x,y,w,h,color);
+    box(x-1,y,w+2,4,'#ffdfb64d');
+    box(x+w/2-2,y,4,h,'#eccc91');
+    oval(x+w/2-4,y-2,4,2,'#f8dda6');
+    oval(x+w/2+4,y-2,4,2,'#f8dda6');
+  }
+
+  // Darken the room first, then restore the warm pools of light.
+  const darkness = (100 - roomLight) / 100;
+  if (darkness) {
+    box(0,0,canvas.width,canvas.height,'rgba(22,16,40,'+darkness*.62+')');
+    if (lit) glow(260,131,92,'rgba(255,154,74,'+darkness*.46+')');
+    if (treeLights) glow(460,129,73,'rgba(255,190,75,'+darkness*.30+')');
+    const lights = [[74,49],[118,53],[162,56],[206,58],[249,60],[293,58],[337,57],[380,54],[424,51],[449,49],[487,51],[522,53],[560,48]];
+    for (const [x,y] of lights) {
+      glow(x+1,y+1,12,'rgba(255,180,92,'+darkness*.45+')');
+      box(x,y,2,2,'#ffe2ab');
+    }
+    if (treeLights) {
+      for (const [y,w] of [[103,9],[121,15],[137,20],[154,25]]) {
+        for (let i=-w; i<=w; i+=9) {
+          oval(460+i,Math.round(y+3*Math.sin(i/w*2+y)),1.6,1.6,'#fff2bd');
+        }
+      }
+      glow(460,81,18,'#ffbc68a4');
+      box(459,79,3,4,'#fff3b4');
+    }
+  }
+
+  // Brass rocker beside the side wall.
+  box(589,116,12,17,'#38283b');
+  box(590,117,10,15,'#a87959');
+  box(592,119,6,11,'#edd3a4');
+  box(592,roomLight ? 119 : 127,6,3,'#a7836d');
 }

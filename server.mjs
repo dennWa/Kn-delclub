@@ -32,6 +32,8 @@ const history = [];
 let nextGuest = 0;
 let fire = true;
 let treeLights = true;
+let roomLight = 100;
+let lastRoomLight = roomLight;
 
 function json(res, status, value) {
   res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
@@ -125,6 +127,7 @@ function connect(res, player) {
     history: [...history, ...player.privateHistory].sort((a, b) => a.time - b.time).slice(-50),
     fire,
     treeLights,
+    roomLight,
     television: tv.view(),
     requests: [...invitations.values()].filter(request => request.to === player).map(requestView),
     gameRoom: player.gameRoom,
@@ -150,7 +153,7 @@ function activeGuest(id) {
 }
 
 function publicMessage(guest, text) {
-  const message = { name: guest.name, text, time: Date.now() };
+  const message = { senderId: guest.id, name: guest.name, text, time: Date.now() };
   history.push(message);
   if (history.length > 50) history.shift();
   broadcast('chat', message);
@@ -217,7 +220,7 @@ function inviteToGame(player, action, now) {
 }
 
 function perform(player, action) {
-  const limits = { tv: 0, watch: 250, joinPaint: 250, leavePaint: 0, startPaint: 100, answerPaint: 100, nextPaint: 0, passPaint: 0, ink: 0, pointer: 30, guess: 0, next: 0, startMap: 0, leaveMap: 0, move: 75, chat: 450, tree: 250, fire: 250, sofa: 350, coffee: 350, sleep: 260, greet: 650, invite: 850, answer: 350 };
+  const limits = { tv: 0, watch: 250, joinPaint: 250, leavePaint: 0, startPaint: 100, answerPaint: 100, nextPaint: 0, passPaint: 0, ink: 0, pointer: 30, guess: 0, next: 0, startMap: 0, leaveMap: 0, move: 75, chat: 450, light: 0, tree: 250, fire: 250, sofa: 350, coffee: 350, sleep: 260, greet: 650, invite: 850, answer: 350 };
   const kind = action?.type;
   if (!Object.hasOwn(limits, kind)) return [400, { error: 'Unbekannte Aktion.' }];
   const now = Date.now();
@@ -311,6 +314,13 @@ function perform(player, action) {
       if (stoodUp) syncSofa();
       break;
     }
+    case 'light':
+      if (action.level === undefined) roomLight = roomLight ? 0 : lastRoomLight;
+      else if (Number.isInteger(action.level) && action.level >= 0 && action.level <= 100) roomLight = action.level;
+      else return [400, { error: 'Wähle eine Helligkeit zwischen 0 und 100.' }];
+      if (roomLight) lastRoomLight = roomLight;
+      broadcast('light', roomLight);
+      break;
     case 'tree':
       treeLights = !treeLights;
       broadcast('tree', treeLights);

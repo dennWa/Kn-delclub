@@ -61,6 +61,8 @@
               <div class="snow" aria-hidden="true"></div>
               <button id="tree" type="button" aria-label="Lichter am Weihnachtsbaum" title="Baumlichter umschalten" aria-pressed="true" disabled></button>
               <button id="tv" type="button" aria-label="Knödelkino öffnen" title="Knödelkino öffnen"></button>
+              <button id="room-light" type="button" aria-label="Raumlicht" aria-pressed="true" aria-describedby="room-light-help" disabled></button>
+              <span id="room-light-help" class="sr-only">Klicken zum Umschalten. Gedrückt halten zum Dimmen. Mit Pfeiltasten lässt sich die Helligkeit ebenfalls einstellen.</span>
               <div id="avatars"></div>
               <button type="button" class="map-object sofa" id="sofa" aria-pressed="false" aria-label="Sofa" disabled><span aria-hidden="true">Hinsetzen</span></button>
               <button type="button" class="map-object coffee-table" id="coffee-table" aria-pressed="false" aria-label="Kaffee am Tisch" disabled><span aria-hidden="true">Kaffee nehmen</span></button>
@@ -73,11 +75,6 @@
           </div>
           <section id="cinema" aria-label="Fernsehecke" hidden>
             <header><h2>Knödelkino</h2><button id="tv-close" aria-label="Zurück zur Lounge">×</button></header>
-            <form id="tv-form">
-              <input id="tv-link" type="url" aria-label="YouTube-Link" placeholder="YouTube-Link einfügen …" required>
-              <button>Abspielen</button>
-              <button type="button" id="tv-add">+ Warteschlange</button>
-            </form>
             <div id="tube">
               <div id="glass">
                 <div id="standby"><i>▶</i>Filmabend</div>
@@ -95,6 +92,11 @@
               <button id="tv-off">⏻ Ausschalten</button>
             </div>
             <p id="tv-message" role="status"></p>
+            <form id="tv-form">
+              <input id="tv-link" type="url" aria-label="YouTube-Link" placeholder="YouTube-Link einfügen …" required>
+              <button>Abspielen</button>
+              <button type="button" id="tv-add">+ Warteschlange</button>
+            </form>
             <div id="tv-list"></div>
           </section>
         </div>

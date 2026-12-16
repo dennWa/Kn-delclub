@@ -35,6 +35,22 @@ let fireplace;
 let treeLights = true;
 let coffeeTimer;
 const tree = byId('tree');
+const roomLightSwitch = byId('room-light');
+let roomLight = 100;
+let lastRoomLight = roomLight;
+let lightHold;
+
+function drawRoom() {
+  paintLounge(scene, fireplace, treeLights, lightHold?.level ?? roomLight);
+}
+
+function showRoomLight(level) {
+  roomLight = level;
+  if (level) lastRoomLight = level;
+  roomLightSwitch.setAttribute('aria-pressed', level > 0);
+  roomLightSwitch.title = 'Raumlicht · ' + level + ' %';
+  drawRoom();
+}
 
 // Use the same 640 × 320 room coordinates for the outline and pointer target.
 function outlineObject(button, bounds, contour) {
@@ -61,7 +77,7 @@ outlineObject(fire, [234,101,52,42],
 function showTree(lit) {
   treeLights = lit;
   tree.setAttribute('aria-pressed', lit);
-  paintLounge(scene, fireplace, lit);
+  drawRoom();
 }
 let menuGuest;
 let whisperTo;
@@ -73,7 +89,7 @@ function connection(available, text) {
   online = available;
   status.classList.toggle('online', online);
   status.lastElementChild.textContent = text;
-  for (const control of [messageInput, emojiToggle, byId('send'), fire, sofa, coffeeTable, tree]) {
+  for (const control of [messageInput, emojiToggle, byId('send'), fire, sofa, coffeeTable, tree, roomLightSwitch]) {
     control.disabled = !online || (staticPreview && (control === messageInput || control === emojiToggle || control.id === 'send'));
   }
 }
@@ -81,7 +97,7 @@ function connection(available, text) {
 function showFire(lit) {
   if (fireplace === lit) return;
   fireplace = lit;
-  paintLounge(scene, lit, treeLights);
+  drawRoom();
   fire.setAttribute('aria-pressed', lit);
 }
 
@@ -146,6 +162,7 @@ function removeGuest(id) {
   const avatar = avatars.get(id);
   if (avatar) {
     clearTimeout(avatar.timer);
+    clearTimeout(avatar.bubbleTimer);
     avatar.element.remove();
     avatars.delete(id);
   }
@@ -191,6 +208,23 @@ function showMessage(message) {
   const messages = chatLog.querySelectorAll('.chat-entry');
   if (messages.length > 50) messages[0].remove();
   if (atBottom) chatLog.scrollTop = chatLog.scrollHeight;
+}
+
+function showLiveMessage(message) {
+  showMessage(message);
+  const avatar = avatars.get(message.senderId);
+  if (!avatar || message.recipient) return;
+  const { element } = avatar;
+  if (!avatar.bubble) {
+    avatar.bubble = document.createElement('span');
+    avatar.bubble.className = 'speech';
+    avatar.bubble.setAttribute('aria-hidden', 'true');
+    element.prepend(avatar.bubble);
+  }
+  avatar.bubble.textContent = message.text;
+  avatar.bubble.hidden = false;
+  clearTimeout(avatar.bubbleTimer);
+  avatar.bubbleTimer = setTimeout(() => { avatar.bubble.hidden = true; }, 5000);
 }
 
 async function post(route, data, token) {
@@ -244,16 +278,18 @@ async function start() {
       room.history.forEach(showMessage);
       showFire(room.fire);
       showTree(room.treeLights);
+      showRoomLight(room.roomLight ?? 100);
       Cinema.sync(room.television);
       connection(true, 'Verbunden · Kaminlounge');
     });
     listen('player', guest => showGuest(guest, true));
     listen('leave', removeGuest);
-    listen('chat', showMessage);
+    listen('chat', showLiveMessage);
     listen('tv', Cinema.sync);
     listen('tv-clock', Cinema.clock);
     listen('fire', showFire);
     listen('tree', showTree);
+    listen('light', showRoomLight);
     listen('paint', Studio.sync);
     listen('ink', Studio.ink);
     listen('match', Landkarte.sync);
@@ -293,6 +329,7 @@ async function action(type, data) {
       coffeeTimer = null;
     }
     if (type === 'tree') showTree(!treeLights);
+    if (type === 'light') showRoomLight(data?.level ?? (roomLight ? 0 : lastRoomLight));
     if (type === 'fire') showFire(!fireplace);
     if (type === 'move') showGuest({ ...guest, x: data.x, y: data.y, popcorn: false, seated: false, sleeping: false }, true);
     if (type === 'coffee' && !coffeeTimer) {
@@ -356,6 +393,47 @@ map.addEventListener('keydown', event => {
 });
 
 fire.addEventListener('click', () => void action('fire'));
+roomLightSwitch.addEventListener('pointerdown', event => {
+  if (event.button !== 0 || !event.isPrimary || roomLightSwitch.disabled) return;
+  lightHold = { pointer: event.pointerId, direction: roomLight > 10 ? -1 : 1 };
+  roomLightSwitch.setPointerCapture(event.pointerId);
+  lightHold.delay = setTimeout(() => {
+    lightHold.level = roomLight;
+    const step = () => {
+      lightHold.level = Math.max(0, Math.min(100, lightHold.level + 4 * lightHold.direction));
+      if (lightHold.level === 0 || lightHold.level === 100) lightHold.direction *= -1;
+      drawRoom();
+    };
+    step();
+    lightHold.timer = setInterval(step, 85);
+  }, 360);
+});
+
+let finishedHold = false;
+function endLightHold(event) {
+  if (event.pointerId !== lightHold?.pointer) return;
+  const { level, delay, timer } = lightHold;
+  clearTimeout(delay);
+  clearInterval(timer);
+  lightHold = undefined;
+  finishedHold = level !== undefined;
+  if (event.type === 'pointerup' && finishedHold) void action('light', { level });
+  drawRoom();
+}
+roomLightSwitch.addEventListener('pointerup', endLightHold);
+roomLightSwitch.addEventListener('pointercancel', endLightHold);
+roomLightSwitch.addEventListener('lostpointercapture', endLightHold);
+roomLightSwitch.addEventListener('click', event => {
+  if (!finishedHold || event.detail === 0) void action('light');
+  finishedHold = false;
+});
+roomLightSwitch.addEventListener('keydown', event => {
+  const change = { ArrowUp: 10, ArrowRight: 10, ArrowDown: -10, ArrowLeft: -10 }[event.key];
+  if (!change || event.repeat) return;
+  event.preventDefault();
+  void action('light', { level: Math.min(100, Math.max(0, roomLight + change)) });
+});
+
 tree.addEventListener('click', () => void action('tree'));
 sofa.addEventListener('click', event => {
   const rect = sofa.getBoundingClientRect();

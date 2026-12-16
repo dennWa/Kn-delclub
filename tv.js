@@ -140,6 +140,8 @@ const Cinema = (() => {
     layout();
     adjustVolume();
     if (value) {
+      panel.scrollTop = 0;
+      if (panel.getBoundingClientRect().top < 0) panel.scrollIntoView({block:'start'});
       action('watch');
       byId('tv-close').focus({preventScroll:true});
     } else screen.focus({preventScroll:true});
