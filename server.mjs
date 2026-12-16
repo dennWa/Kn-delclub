@@ -1,3 +1,4 @@
+import { drawingTable } from './drawing.mjs';
 import { createMatch } from './match.mjs';
 import { randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
@@ -14,9 +15,13 @@ const assets = new Map([
   ['/scene.js', ['scene.js', 'text/javascript']],
   ...['atlas.js', 'quiz.js', 'landkarte.js'].map(file => ['/' + file, [file, 'text/javascript']]),
   ['/landkarte.css', ['landkarte.css', 'text/css']],
+  ['/studio.js', ['studio.js', 'text/javascript']],
+  ['/games.css', ['games.css', 'text/css']],
+  ...['travel.webp','painter.webp'].map(file => ['/' + file, [file,'image/webp']]),
   ['/room.js', ['room.js', 'text/javascript']],
 ]);
 
+const painting = drawingTable(tell);
 const players = new Map();
 const invitations = new Map();
 const history = [];
@@ -58,6 +63,7 @@ function broadcast(event, data) {
 function scheduleLeave(player) {
   clearTimeout(player.leave);
   player.leave = setTimeout(() => {
+    painting.leave(player);
     player.match?.leave();
     players.delete(player.token);
     if (player.announced) broadcast('leave', player.view.id);
@@ -115,6 +121,8 @@ function connect(res, player) {
     requests: [...invitations.values()].filter(request => request.to === player).map(requestView),
     gameRoom: player.gameRoom,
     match: player.match?.view(player),
+    paint: painting.view(player),
+    strokes: painting.view(player) ? painting.history() : undefined,
   });
   res.on('close', () => {
     if (player.stream !== res) return;
@@ -165,7 +173,7 @@ function finishInvitation(request, result) {
   }
   if (request.game.id === 'map') {
     tell(request.to, 'game-result', { requestId: request.id });
-    if (request.from.match || request.to.match) {
+    if (request.from.match || request.to.match || painting.view(request.from) || painting.view(request.to)) {
       tell(request.from, 'game-result', { result: 'expired', name: request.to.view.name });
       return;
     }
@@ -200,13 +208,17 @@ function inviteToGame(player, action, now) {
 }
 
 function perform(player, action) {
-  const limits = { pointer: 30, guess: 0, next: 0, startMap: 0, leaveMap: 0, move: 75, chat: 450, fire: 250, sofa: 350, coffee: 350, sleep: 260, greet: 650, invite: 850, answer: 350 };
+  const limits = { joinPaint: 250, leavePaint: 0, startPaint: 100, answerPaint: 100, nextPaint: 0, passPaint: 0, ink: 0, pointer: 30, guess: 0, next: 0, startMap: 0, leaveMap: 0, move: 75, chat: 450, fire: 250, sofa: 350, coffee: 350, sleep: 260, greet: 650, invite: 850, answer: 350 };
   const kind = action?.type;
   if (!Object.hasOwn(limits, kind)) return [400, { error: 'Unbekannte Aktion.' }];
   const now = Date.now();
   if (now - (player.times[kind] ?? 0) < limits[kind]) return [429, { error: 'Einen kleinen Moment bitte.' }];
   player.times[kind] = now;
   const view = player.view;
+  if (kind.endsWith('Paint') || kind === 'ink') {
+    const error = painting.act(player, action);
+    return error ? [409, {error}] : [200, {ok:true}];
+  }
   switch (kind) {
     case 'guess':
     case 'next':

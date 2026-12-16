@@ -1,0 +1,83 @@
+#games { min-height:100%; background:radial-gradient(ellipse at 50% 20%,#51343f,#251c28 90%); }
+#library { max-width:790px; margin:auto; padding:clamp(22px,6vh,68px) 18px; }
+#library h1, #studio h1 { font: bold italic 36px Georgia,serif; color:#ffdfb6; }
+#library h1 { margin-bottom:22px; }
+#library button {
+  display:flex; align-items:center; gap:5%; text-align:left; width:100%;
+  margin-bottom:18px; padding:18px 5% 18px 3%; border-radius:24px;
+  font: bold 30px Georgia,serif; color:#ffe6bd; border:1px solid #779b8c;
+  background:radial-gradient(circle at 16% 50%, #669182,#334f50 33%,#253b42);
+  box-shadow:0 6px 16px #130e1733;
+}
+#library [data-open=studio] { background:radial-gradient(circle at 16% 50%, #ac6363,#703e52 33%,#452d43); border-color:#bc7977; }
+#library button:hover { filter:brightness(1.12); }
+#library img { width:26%; aspect-ratio:1; object-fit:contain; filter:drop-shadow(0 6px 5px #1e172651); animation:bob 4s ease-in-out infinite; }
+#library button:last-child img { animation-delay:-2s; }
+@keyframes bob { 50% { transform:translateY(-5px) rotate(3deg); } }
+@media(prefers-reduced-motion:reduce) { #library img { animation:none; } }
+#library span { flex:1; }
+#library small,#library b { display:block; font:15px/1.5 Tahoma,sans-serif; color:#f7e9dd; margin-top:7px; }
+#library b { font-size:13px; font-weight:bold; color:#f8cc9e; }
+#studio { max-width:1180px; margin:auto; padding:14px; }
+#studio header,#paintTitle,#brushes,#palette,#scores,#paintForm,#settings { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+#studio header,#paintTitle { justify-content:space-between; margin-bottom:12px; }
+#studio h1 { font-size:25px; }
+#studio button,#studio select,#studio input:not([type=range]) { min-height:42px; padding:8px 12px; border-radius:10px; }
+#studio select { background:#392b36; color:inherit; border:1px solid #966171; }
+#paintSetup,#guessPanel { background:#392a35; border:1px solid #805864; padding:20px; border-radius:20px; }
+#paintSetup { max-width:510px; margin:15px auto; text-align:center; }
+#paintSetup img { width:126px; }
+#settings,#scores { justify-content:center; margin:12px auto; }
+#settings select { display:block; margin-top:5px; }
+#studio p { margin:10px 0; overflow-wrap:anywhere; }
+#studio :is(#joinPaint,#nextPaint,#startPaint,#paintForm button) { color:#3e2331; background:#ffc48f; }
+#easel { display:grid; grid-template-columns:minmax(0,1fr) minmax(245px,28%); gap:16px; }
+.paper { min-width:0; }
+#sheet { display:block; width:100%; max-width:calc((100dvh - 322px)*1.538); margin:auto; background:white; border-radius:14px; }
+#sheet.drawing { touch-action:none; cursor:crosshair; }
+#paintTitle { font: bold 21px Georgia,serif; }
+#clock { color:#ffcf95; }
+#brushes,#palette { margin:10px 0; justify-content:center; }
+#width { flex:1; min-width:70px; max-width:180px; accent-color:#ffc48f; }
+#studio #palette button { width:29px; min-height:29px; padding:0; border-radius:50%; border:1px solid #ffffff50; }
+#studio #pigment { padding:2px; width:50px; }
+#guessPanel { min-width:0; align-self:start; }
+#guesses { white-space:pre-line; line-height:1.75; overflow-wrap:anywhere; max-height:42dvh; overflow:auto; margin:10px 0; }
+#answer { flex:1; width:100px; }
+#scores span { background:#563c49; padding:7px 14px; border-radius:20px; overflow-wrap:anywhere; }
+#paintError { color:#ffb1a2; text-align:center; }
+#compass [data-open] { margin-bottom:12px; }
+@media(max-width:900px) {
+  #easel { grid-template-columns:minmax(0,1fr); gap:10px; }
+  #guesses { max-height:14dvh; }
+  #guessPanel { padding:12px; }
+  #sheet { max-width:100%; }
+  #studio { padding:10px; }
+  #studio h1 { font-size:19px; }
+  #studio button,#studio select { padding:7px; }
+  #studio input, #message, #entry-name { font-size:16px; }
+  .members button,.tabs button { min-height:38px; }
+  #palette { gap:6px; }
+  #studio #palette button { width:32px; min-height:32px; }
+}
+@media(max-width:600px) {
+  .toolbar { grid-template-columns:1fr auto; }
+  #library button { font-size:clamp(17px,5vw,25px); gap:3%; padding:18px 10px; border-radius:16px; }
+  #library img { width:30%; }
+  #library small,#library b { font-size:12px; }
+  #library { padding:24px 12px; }
+  #studio header { gap:4px; }
+  #studio h1 { font-size:17px; }
+  #studio header button { font-size:12px; }
+  #compass { grid-template-rows:42dvh auto; }
+}
+@media (pointer:coarse) {
+  #studio select, #studio input, #opponent, #message, #entry-name { font-size:16px; }
+  .tabs button, .members button, #knod-menu button, .game-notice button, #zoom button { min-height:42px; }
+  #studio button, #brushes select { min-height:44px; }
+}
+@media (max-height:540px) and (orientation:landscape) {
+  #sheet { max-width:100%; }
+  #compass { grid-template-columns: minmax(210px,35%) 1fr; grid-template-rows:auto; height:calc(100dvh - 60px); }
+  #ocean { grid-row:auto; position:relative; }
+}

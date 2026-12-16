@@ -1,26 +1,26 @@
-#games {
+#compass {
   display: grid;
   grid-template-columns: clamp(275px, 24vw, 355px) 1fr;
   height: calc(100dvh - 48px);
   background: #30232e;
 }
-#games aside { overflow: auto; padding: clamp(16px, 2vw, 34px); }
+#compass aside { overflow: auto; padding: clamp(16px, 2vw, 34px); }
 .atlas-brand { font: bold italic 32px Georgia, serif; color: #ffdaae; margin-bottom: 22px; }
 .atlas-brand span { color: #edac83; font-style: normal; }
-#games h2 { font-size: 14px; margin: 20px 0 9px; }
+#compass h2 { font-size: 14px; margin: 20px 0 9px; }
 .choices { display: grid; gap: 7px; }
 #regions { grid-template-columns: 1fr 1fr; }
-#games button, #opponent { padding: 10px; border-radius: 9px; }
-#games .choices button { text-align: left; background: #3c2d38; }
-#games button[aria-pressed=true] { border-color: #efb182; background: #60404a; color: #ffdfb8; }
-#games small { display: block; font-weight: normal; color: #d3b9b2; margin-top: 2px; }
-#games p { color: #d6bdb4; margin: 14px 0; overflow-wrap: anywhere; }
-#games .primary { background: #f5bb89; color: #382330; font-size: 16px; }
-#games .primary:hover { background: #ffd5a9; }
-#games aside button, #opponent { width: 100%; }
+#compass button, #opponent { padding: 10px; border-radius: 9px; }
+#compass .choices button { text-align: left; background: #3c2d38; }
+#compass button[aria-pressed=true] { border-color: #efb182; background: #60404a; color: #ffdfb8; }
+#compass small { display: block; font-weight: normal; color: #d3b9b2; margin-top: 2px; }
+#compass p { color: #d6bdb4; margin: 14px 0; overflow-wrap: anywhere; }
+#compass .primary { background: #f5bb89; color: #382330; font-size: 16px; }
+#compass .primary:hover { background: #ffd5a9; }
+#compass aside button, #opponent { width: 100%; }
 #partner > * { margin-top: 10px; }
 #opponent { background: #281e29; color: inherit; }
-#games #target { font: bold 30px Georgia, serif; color: #ffdfb8; overflow-wrap: anywhere; }
+#compass #target { font: bold 30px Georgia, serif; color: #ffdfb8; overflow-wrap: anywhere; }
 #tries { color: #f9b388; letter-spacing: 3px; font-size: 22px; }
 #points { display: block; margin-bottom: 16px; color: #aff1d5; font-size: 18px; }
 #progress { width: 100%; accent-color: #96dbc1; }
@@ -53,12 +53,12 @@
 #zoom { bottom: 14px; right: 14px; display: flex; gap: 4px; }
 #zoom button { width: 40px; font: 20px/1 sans-serif; }
 @media(max-width:760px) {
-  #games { grid-template-columns: 1fr; grid-template-rows: 48dvh auto; height: auto; }
+  #compass { grid-template-columns: 1fr; grid-template-rows: 48dvh auto; height: auto; }
   #ocean { grid-row: 1; position: sticky; top: 0; z-index: 1; }
-  #games aside { padding: 12px 16px; }
+  #compass aside { padding: 12px 16px; }
   .atlas-brand { font-size: 21px; margin-bottom: 4px; }
-  #games h2, #games p { margin: 7px 0; }
-  #games #target { font-size: 22px; }
+  #compass h2, #compass p { margin: 7px 0; }
+  #compass #target { font-size: 22px; }
   #progress { height: 7px; }
   #map-label { font-size: 15px; }
 }

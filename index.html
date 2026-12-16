@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#262028">
   <meta name="description" content="Die Kaminlounge für dich und deine Knödel.">
-  <title>Knödelclub · Spielzeit für zwei</title>
+  <title>Knödelclub · Lounge und Spiele</title>
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="style.css">
   <script defer src="room.js"></script>
@@ -15,6 +15,8 @@
   <script defer src="quiz.js"></script>
   <script defer src="app.js"></script>
   <script defer src="landkarte.js"></script>
+  <script defer src="studio.js"></script>
+  <link rel="stylesheet" href="games.css">
 </head>
 <body>
   <main id="entry" class="entry">
@@ -28,7 +30,7 @@
         <input id="entry-name" name="nickname" autocomplete="nickname" maxlength="20" required autofocus>
         <button type="submit"><span id="enter-label">Lounge betreten</span> <span aria-hidden="true">→</span></button>
       </form>
-      <p class="preview-notice" id="entry-preview" hidden>In dieser Vorschau kannst du Landkarte solo spielen.</p>
+      <p class="preview-notice" id="entry-preview" hidden>In dieser Vorschau kannst du Knödelkompass solo spielen.</p>
     </div>
     <noscript>Aktiviere JavaScript, um die Lounge zu betreten.</noscript>
   </main>
@@ -44,7 +46,6 @@
           <button type="button" id="lounge-tab" role="tab" aria-selected="true" aria-controls="lounge"><span aria-hidden="true">♨</span> Lounge</button>
           <button type="button" id="games-tab" role="tab" aria-selected="false" aria-controls="games" tabindex="-1"><span aria-hidden="true">✧</span> Spiele</button>
         </div>
-        <button type="button" class="invite" id="invite"><span aria-hidden="true">↗</span> Einladen</button>
       </div>
     </header>
 
@@ -106,8 +107,54 @@
       </section>
 
       <section id="games" class="panel games" role="tabpanel" aria-labelledby="games-tab" hidden>
+        <div id="library">
+          <h1>Spiele</h1>
+          <button data-open="compass"><img src="travel.webp" alt=""><span>Knödelkompass<small>Finde Länder und Bundesländer auf der Karte.</small><b>1–2 Knödel</b></span>›</button>
+          <button data-open="studio"><img src="painter.webp" alt=""><span>Montagsmaler<small>Zeichnet abwechselnd und erratet die Begriffe.</small><b>2–8 Knödel</b></span>›</button>
+        </div>
+        <section id="studio" hidden>
+          <header><button data-open="library">‹ Spiele</button><h1>Montagsmaler</h1><button id="leavePaint">Verlassen</button></header>
+          <div id="paintSetup">
+            <img src="painter.webp" alt="">
+            <h2>Am Maltisch</h2>
+            <p>Wer zuerst richtig rät, bekommt zwei Punkte. Der zeichnende Knöd bekommt einen. Bei Zeitablauf oder Überspringen gehen alle leer aus.</p>
+            <div id="settings">
+              <label>Zeit pro Bild<select id="duration"><option value="30">30 Sekunden</option><option value="60">60 Sekunden</option><option value="90" selected>90 Sekunden</option><option value="120">2 Minuten</option><option value="180">3 Minuten</option><option value="0">Ohne Limit</option></select></label>
+              <label>Bilder pro Person<select id="cycles"><option>1</option><option selected>2</option><option>3</option><option>5</option></select></label>
+            </div>
+            <button id="joinPaint">Platz nehmen</button>
+            <button id="startPaint">Spiel starten</button>
+            <p id="waiting"></p>
+          </div>
+          <div id="easel" hidden>
+            <div class="paper">
+              <div id="paintTitle"><strong id="prompt"></strong><span id="clock"></span></div>
+              <canvas id="sheet" width="960" height="624"></canvas>
+              <div id="tools">
+                <div id="brushes">
+                  <select id="tool" aria-label="Werkzeug"><option value="brush">Pinsel</option><option value="eraser">Radierer</option><option value="fill">Fülleimer</option><option value="line">Linie</option><option value="rect">Rechteck</option><option value="oval">Ellipse</option></select>
+                  <input id="width" aria-label="Strichstärke" type="range" min="1" max="60" value="7">
+                  <button id="undo">↶ Zurück</button><button id="clear">Leeren</button>
+                </div>
+                <div id="palette"><input id="pigment" type="color" value="#302635" aria-label="Eigene Farbe"></div>
+                <button id="passPaint">Begriff überspringen</button>
+              </div>
+            </div>
+            <div id="guessPanel">
+              <b id="turn"></b>
+              <div id="guesses" role="log"></div>
+              <form id="paintForm"><input id="answer" placeholder="Dein Tipp …" maxlength="80" autocomplete="off" aria-label="Dein Tipp" required><button>Raten</button></form>
+              <p id="resolution" aria-live="polite"></p>
+              <button id="nextPaint">Weiter →</button>
+            </div>
+          </div>
+          <div id="scores"></div>
+          <p id="paintError" role="status"></p>
+        </section>
+        <section id="compass" hidden>
         <aside>
-          <div class="atlas-brand"><span>✥</span> Landkarte</div>
+          <button data-open="library">‹ Spiele</button>
+          <div class="atlas-brand"><span>✥</span> Knödelkompass</div>
           <div id="setup">
             <h2>Welche Karte?</h2>
             <div class="choices" id="regions">
@@ -150,6 +197,7 @@
           </svg>
           <div id="zoom"><button aria-label="Vergrößern">+</button><button aria-label="Verkleinern">−</button><button aria-label="Ganze Karte">⛶</button></div>
         </div>
+        </section>
       </section>
     </main>
   </div>

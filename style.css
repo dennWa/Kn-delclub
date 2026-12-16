@@ -86,9 +86,8 @@ input:not([type="radio"]) {
 .mascot i { position: absolute; left: 9px; top: 12px; width: 3px; height: 4px; border-radius: 50%; background: #492d4a; box-shadow: 11px 0 #492d4a; }
 .tabs { display: flex; gap: 4px; padding: 3px; background: #231b24; border: 1px solid #513946; border-radius: 7px; }
 .tabs button { padding: 3px 11px; border-color: transparent; background: transparent; box-shadow: none; font-family: Georgia, serif; letter-spacing: .15px; }
-.tabs button span, .invite span { margin-right: 3px; color: #e3a081; font-size: 15px; }
+.tabs button span { margin-right: 3px; color: #e3a081; font-size: 15px; }
 .tabs button[aria-selected="true"] { background: linear-gradient(#392b33, #60404b); border-color: #9a6970; box-shadow: inset 0 1px #392b33, 0 1px #281e27; }
-.invite { justify-self: end; padding: 4px 8px; }
 main { min-height: 0; }
 #lounge { display: grid; grid-template-columns: minmax(0, 1fr) clamp(230px, 20vw, 320px); min-height: 100%; }
 .panel { min-width: 0; background: var(--white); }
@@ -229,8 +228,6 @@ dialog::backdrop { background: #2a233766; }
   .tabs { padding: 2px; }
   .tabs button { padding-inline: 4px; font-size: 11px; }
   .tabs button span { margin-right: 1px; }
-  .invite { font-size: 11px; }
-  .invite { padding-inline: 6px; }
 
 }
 @media (prefers-reduced-motion: reduce) {

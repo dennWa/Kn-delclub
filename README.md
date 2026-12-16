@@ -1,6 +1,6 @@
 # Knödelclub
 
-[Spielbare Vorschau auf GitHub Pages](https://dennwa.github.io/Kn-delclub/) · Lounge ansehen und Landkarte solo spielen.
+Unter **Spiele** findest du Knödelkompass und Montagsmaler.
 
 Öffne `index.html` per Doppelklick für eine Vorschau mit einem Knöd und Kamin. Für gemeinsamen Chat und mehrere Knödel starte die Lounge mit Node.js. In PowerShell:
 
@@ -15,7 +15,7 @@ Klicke aufs Sofa, um dich hinzusetzen. Auf dem eigenen Knöd kannst du dann Schl
 
 ## Im selben WLAN spielen
 
-Starte den Server mit `$env:HOST = '0.0.0.0'; node server.mjs`. Nutzt im Browser die lokale IP-Adresse des Server-PCs mit Port 3000. Wenn beide die Seite über diese Adresse öffnen, lässt sich der Link auch mit „Einladen“ teilen.
+Starte den Server mit `$env:HOST = '0.0.0.0'; node server.mjs`. Nutzt im Browser die lokale IP-Adresse des Server-PCs mit Port 3000. Alle Mitspieler öffnen dieselbe Adresse.
 
 ## Über das Internet spielen
 
@@ -30,7 +30,11 @@ Für die gemeinsame Lounge ist eine laufende Node-Instanz nötig. So geht es zum
 
 Für andere Anbieter gilt dasselbe Prinzip. `PORT` und `HOST` lassen sich per Umgebung einstellen. Ein vorgeschalteter Proxy muss den Ereignisstrom unter `/events` unverzögert durchreichen. Chatverlauf und Kaminzustand liegen im Arbeitsspeicher dieser Instanz.
 
-## Landkarte
+## Montagsmaler
+
+In der Live-Lounge wählen zwei bis acht Personen **Spiele → Montagsmaler → Platz nehmen**. Der erste Knöd wählt Zeitlimit und Anzahl der Bilder pro Person. Zeichnet abwechselnd. Wer zuerst richtig rät, erhält zwei Punkte, der Zeichner einen. Überspringen und Zeitablauf bringen keine Punkte. Verlässt jemand den Tisch während einer Partie, geht die Gruppe zurück zur Vorbereitung.
+
+## Knödelkompass
 
 Unter **Spiele** Europa (50 Länder einschließlich Kosovo, Zypern, Türkei und Südkaukasus) oder Deutschland (16 Bundesländer) wählen. Solo funktioniert auch in der Dateivorschau. Für zwei Personen in der Live-Lounge „Miteinander“ oder „Gegeneinander“ wählen und den anderen Knöd einladen. Nach der Zusage startet der Gastgeber das Spiel.
 

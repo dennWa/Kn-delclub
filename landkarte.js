@@ -118,7 +118,7 @@ const Landkarte = (() => {
     solo = null;
     notice.textContent = '';
     if (entering) {
-      selectTab(byId('games-tab'));
+      openGame('compass');
       if (mode === 'solo') mode = 'team';
       remote.querySelector('text').textContent = match.names[1 - match.seat];
     }

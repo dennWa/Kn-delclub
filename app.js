@@ -198,6 +198,7 @@ async function start() {
       room.players.forEach(guest => showGuest(guest, false));
       updateMembers();
       Landkarte.sync(room.match);
+      Studio.restore(room.paint, room.strokes);
       chatLog.querySelectorAll('.chat-entry').forEach(entry => entry.remove());
       for (const id of requestCards.keys()) removeRequest(id);
       room.requests?.forEach(showGameRequest);
@@ -216,6 +217,8 @@ async function start() {
     listen('leave', removeGuest);
     listen('chat', showMessage);
     listen('fire', showFire);
+    listen('paint', Studio.sync);
+    listen('ink', Studio.ink);
     listen('match', Landkarte.sync);
     listen('pointer', Landkarte.pointer);
     listen('game-request', showGameRequest);
@@ -471,7 +474,20 @@ byId('chat-form').addEventListener('submit', async event => {
   messageInput.focus();
 });
 
+function openGame(id) {
+  selectTab(byId('games-tab'));
+  for (const section of ['library','compass','studio']) byId(section).hidden = section !== id;
+  window.scrollTo(0,0);
+}
+for (const button of document.querySelectorAll('[data-open]')) {
+  button.onclick = () => openGame(button.dataset.open);
+}
+
 function selectTab(chosen) {
+  if (chosen.id === 'games-tab') {
+    byId('library').hidden = false;
+    byId('studio').hidden = byId('compass').hidden = true;
+  }
   for (const tab of tabs) {
     const active = tab === chosen;
     tab.setAttribute('aria-selected', active);
@@ -499,7 +515,7 @@ function invite() {
   inviteLink.select();
 }
 
-for (const id of ['invite', 'games-invite']) byId(id).addEventListener('click', invite);
+byId('games-invite').addEventListener('click', invite);
 
 byId('copy-link').addEventListener('click', async () => {
   const feedback = byId('copy-status');
