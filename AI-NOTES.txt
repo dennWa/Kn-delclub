@@ -1,0 +1,2 @@
+- Vor Repo-Arbeit lesen. Pro Aufgabe: Änderung | Umsetzung | Prüfung | offen.
+- GitHub-Schreibtest | Connector, Testbranch von main, diese Datei | Commit | keine.
