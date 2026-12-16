@@ -321,13 +321,13 @@ dialog::backdrop { background: #2a233766; }
 @keyframes drift { from { opacity: .9; transform: translateY(3px); } to { opacity: .15; transform: translateY(-11px); } }
 .mug { display: none; position: absolute; left: 76%; bottom: 7%; width: clamp(6px, 1.45cqw, 13px); height: clamp(5px, 1.2cqw, 11px); border: 1px solid #603b4e; border-radius: 1px 1px 40% 40%; background: #ffe0ac; box-shadow: inset 0 2px #a66553; z-index: 1; }
 .mug::after { position: absolute; content: ""; left: 100%; top: 1px; width: 4px; height: 4px; border: 1px solid #ffe0ac; border-radius: 0 50% 50% 0; }
-.coffee .mug { display: block; }
+.has-drink .mug { display: block; }
 .steam { position: absolute; left: 40%; bottom: 100%; width: 3px; height: 7px; border-left: 1px solid #fff3d4c9; border-radius: 30%; animation: drift 1.8s ease-out infinite; }
 .steam + .steam { left: 70%; animation-delay: -.8s; }
-#knod-menu { position: fixed; inset: auto; margin: 0; padding: 5px; width: max-content; min-width: 154px; border: 1px solid #926470; border-radius: 6px; background: #382932; box-shadow: 0 7px 22px #1c161cc2; color: var(--ink); }
-#knod-menu strong, #knod-menu button { display: block; width: 100%; text-align: left; }
-#knod-menu strong { padding: 3px 6px 6px; font-family: Georgia, serif; color: #ffcea8; overflow-wrap: anywhere; max-width: 188px; }
-#knod-menu button { padding: 5px 6px; margin-top: 2px; box-shadow: none; }
+.room-menu { position: fixed; inset: auto; margin: 0; padding: 5px; width: max-content; min-width: 154px; border: 1px solid #926470; border-radius: 6px; background: #382932; box-shadow: 0 7px 22px #1c161cc2; color: var(--ink); }
+.room-menu strong, .room-menu button { display: block; width: 100%; text-align: left; }
+.room-menu strong { padding: 3px 6px 6px; font-family: Georgia, serif; color: #ffcea8; overflow-wrap: anywhere; max-width: 188px; }
+.room-menu button { padding: 5px 6px; margin-top: 2px; box-shadow: none; }
 .members button { padding: 1px 4px; font-size: inherit; overflow-wrap: anywhere; }
 #whisper { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 5px; border-left: 2px solid #bc849e; padding-left: 5px; font-size: 11px; color: #f0c3d6; }
 .chat-entry.private { padding-left: 6px; border-left: 2px solid #b27b99; }
@@ -357,4 +357,25 @@ dialog::backdrop { background: #2a233766; }
 .speech::after {
   content:""; position:absolute; top:100%; left:calc(50% - 4px);
   border:4px solid transparent; border-top-color:#fff0d6;
+}
+.cocoa .mug {
+  background:#e2c6fa;
+  box-shadow:inset 0 2px #ad7351;
+}
+.cocoa .mug::after { border-color:#e2c6fa; }
+.chat-action { font-style:italic; }
+.chat-entry.chat-action { color:#f2bfbc; }
+.kiss-print {
+  display:none;
+  position:absolute; z-index:2; left:53%; top:53%; width:42%; height:27%;
+  transform:rotate(-25deg);
+  background:#c92f50;
+  clip-path:polygon(0 42%,22% 12%,39% 4%,50% 20%,66% 4%,82% 13%,100% 42%,
+    73% 52%,52% 47%,24% 54%,0 42%,20% 67%,37% 81%,61% 83%,82% 67%,100% 42%,
+    86% 76%,72% 91%,51% 100%,30% 90%,16% 73%);
+}
+.kiss-print.stamped { display:block; animation:kiss-fade 5s both; }
+@keyframes kiss-fade {
+  0%,65% { opacity:1; }
+  to { opacity:0; }
 }

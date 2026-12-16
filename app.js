@@ -33,7 +33,8 @@ let markerTimer;
 let lastMove = -Infinity;
 let fireplace;
 let treeLights = true;
-let coffeeTimer;
+let drinkTimer;
+const drinkMenu = byId('drink-menu');
 const tree = byId('tree');
 const roomLightSwitch = byId('room-light');
 let roomLight = 100;
@@ -117,7 +118,7 @@ function showGuest(guest, animate) {
     element.type = 'button';
     element.className = 'avatar';
     element.classList.toggle('you', guest.id === client.id);
-    element.innerHTML = '<span class="avatar-body"><i></i><b></b><span class="snack" aria-hidden="true"></span><span class="mug"><span class="steam"></span><span class="steam"></span></span><span class="sleep-mark">Z z</span></span><span class="avatar-name"></span>';
+    element.innerHTML = '<span class="avatar-body"><i></i><b></b><span class="kiss-print" aria-hidden="true"></span><span class="snack" aria-hidden="true"></span><span class="mug"><span class="steam"></span><span class="steam"></span></span><span class="sleep-mark">Z z</span></span><span class="avatar-name"></span>';
     element.addEventListener('click', () => openKnodMenu(guest.id, element));
     colorKnöd(element, guest.color);
     avatar = { element, timer: null };
@@ -129,7 +130,8 @@ function showGuest(guest, animate) {
   element.classList.toggle('seated', Boolean(guest.seated));
   element.classList.toggle('sleeping', Boolean(guest.sleeping));
   element.classList.toggle('popcorn', Boolean(guest.popcorn));
-  element.classList.toggle('coffee', Boolean(guest.coffee));
+  element.classList.toggle('has-drink', Boolean(guest.drink));
+  element.classList.toggle('cocoa', guest.drink === 'cocoa');
   element.classList.toggle('crowded', guest.seated && guest.seatCount >= 4);
   const seatScale = guest.seated && guest.seatCount >= 4 ? .79 : 1;
   element.style.setProperty('--seat-width', 4.65 * seatScale + 'cqw');
@@ -139,8 +141,9 @@ function showGuest(guest, animate) {
   if (guest.id === client.id) {
     sofa.setAttribute('aria-pressed', Boolean(guest.seated));
     sofa.firstElementChild.textContent = guest.seated ? 'Aufstehen' : 'Hinsetzen';
-    coffeeTable.setAttribute('aria-pressed', Boolean(guest.coffee));
-    coffeeTable.firstElementChild.textContent = guest.coffee ? 'Kaffee abstellen' : 'Kaffee nehmen';
+    for (const button of drinkMenu.querySelectorAll('button')) {
+      button.hidden = button.dataset.drink ? button.dataset.drink === guest.drink : !guest.drink;
+    }
   }
   if (!previous || previous.name !== guest.name) {
     element.lastElementChild.textContent = guest.name;
@@ -163,6 +166,7 @@ function removeGuest(id) {
   if (avatar) {
     clearTimeout(avatar.timer);
     clearTimeout(avatar.bubbleTimer);
+    clearTimeout(avatar.kissTimer);
     avatar.element.remove();
     avatars.delete(id);
   }
@@ -194,6 +198,7 @@ function updateMembers() {
 function showMessage(message) {
   const entry = document.createElement('div');
   entry.className = 'chat-entry';
+  entry.classList.toggle('chat-action', Boolean(message.kissTarget));
   entry.classList.toggle('private', Boolean(message.recipient));
   const name = document.createElement('strong');
   name.textContent = message.recipient ? 'Privat · ' + message.name + ' → ' + message.recipient : message.name;
@@ -203,7 +208,8 @@ function showMessage(message) {
   const text = document.createElement('p');
   text.textContent = message.text;
   const atBottom = chatLog.scrollHeight - chatLog.scrollTop - chatLog.clientHeight < 28;
-  entry.append(name, time, text);
+  if (!message.kissTarget) entry.append(name);
+  entry.append(time, text);
   chatLog.append(entry);
   const messages = chatLog.querySelectorAll('.chat-entry');
   if (messages.length > 50) messages[0].remove();
@@ -212,6 +218,15 @@ function showMessage(message) {
 
 function showLiveMessage(message) {
   showMessage(message);
+  const receiver = avatars.get(message.kissTarget);
+  if (receiver) {
+    const print = receiver.element.querySelector('.kiss-print');
+    print.classList.remove('stamped');
+    void print.offsetWidth;
+    print.classList.add('stamped');
+    clearTimeout(receiver.kissTimer);
+    receiver.kissTimer = setTimeout(() => print.classList.remove('stamped'), 5000);
+  }
   const avatar = avatars.get(message.senderId);
   if (!avatar || message.recipient) return;
   const { element } = avatar;
@@ -221,6 +236,7 @@ function showLiveMessage(message) {
     avatar.bubble.setAttribute('aria-hidden', 'true');
     element.prepend(avatar.bubble);
   }
+  avatar.bubble.classList.toggle('chat-action', Boolean(message.kissTarget));
   avatar.bubble.textContent = message.text;
   avatar.bubble.hidden = false;
   clearTimeout(avatar.bubbleTimer);
@@ -325,16 +341,16 @@ async function action(type, data) {
   if (staticPreview) {
     const guest = guests.get(client.id);
     if (type === 'move' || type === 'sofa' || type === 'watch') {
-      clearTimeout(coffeeTimer);
-      coffeeTimer = null;
+      clearTimeout(drinkTimer);
+      drinkTimer = null;
     }
     if (type === 'tree') showTree(!treeLights);
     if (type === 'light') showRoomLight(data?.level ?? (roomLight ? 0 : lastRoomLight));
     if (type === 'fire') showFire(!fireplace);
     if (type === 'move') showGuest({ ...guest, x: data.x, y: data.y, popcorn: false, seated: false, sleeping: false }, true);
-    if (type === 'coffee' && !coffeeTimer) {
-      coffeeTimer = KnoedelRoom.fetchCoffee(guest, next => {
-        coffeeTimer = null;
+    if (type === 'drink' && !drinkTimer) {
+      drinkTimer = KnoedelRoom.fetchDrink(guest, data.drink, next => {
+        drinkTimer = null;
         showGuest(next, true);
       });
     }
@@ -439,7 +455,13 @@ sofa.addEventListener('click', event => {
   const rect = sofa.getBoundingClientRect();
   void action('sofa', { right: event.clientX > rect.left + rect.width / 2 });
 });
-coffeeTable.addEventListener('click', () => void action('coffee'));
+coffeeTable.addEventListener('click', () => openRoomMenu(drinkMenu, coffeeTable));
+drinkMenu.addEventListener('click', event => {
+  const button = event.target.closest('button');
+  if (!button) return;
+  drinkMenu.hidePopover();
+  void action('drink', { drink: button.dataset.drink || null });
+});
 
 function openKnodMenu(id, anchor) {
   const guest = guests.get(id);
@@ -453,13 +475,17 @@ function openKnodMenu(id, anchor) {
     button.hidden = ownAction !== own;
     if (button.dataset.choice === 'sleep') button.textContent = guest.sleeping ? 'Aufwachen' : 'Schlafen';
   }
-  if (!knodMenu.matches(':popover-open')) knodMenu.showPopover();
+  openRoomMenu(knodMenu, anchor);
+}
+
+function openRoomMenu(menu, anchor) {
+  if (!menu.matches(':popover-open')) menu.showPopover();
   const rect = anchor.getBoundingClientRect();
-  const width = knodMenu.offsetWidth;
-  const height = knodMenu.offsetHeight;
-  knodMenu.style.left = Math.max(6, Math.min(rect.left, innerWidth - width - 6)) + 'px';
-  knodMenu.style.top = (rect.bottom + height + 10 <= innerHeight ? rect.bottom + 5 : Math.max(5, rect.top - height - 5)) + 'px';
-  knodMenu.querySelector('button:not([hidden])').focus();
+  const width = menu.offsetWidth;
+  const height = menu.offsetHeight;
+  menu.style.left = Math.max(6, Math.min(rect.left, innerWidth - width - 6)) + 'px';
+  menu.style.top = (rect.bottom + height + 10 <= innerHeight ? rect.bottom + 5 : Math.max(5, rect.top - height - 5)) + 'px';
+  menu.querySelector('button:not([hidden])').focus();
 }
 
 function setWhisper(guest) {
@@ -478,6 +504,9 @@ knodMenu.addEventListener('click', event => {
     case 'message':
       setWhisper(guest);
       messageInput.focus();
+      break;
+    case 'kiss':
+      void action('kiss', { target: guest.id });
       break;
     case 'greet':
       void action('greet', { target: guest.id });

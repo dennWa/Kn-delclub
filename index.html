@@ -14,6 +14,7 @@
   <script defer src="atlas.js"></script>
   <script defer src="quiz.js"></script>
   <script defer src="app.js"></script>
+  <script defer src="game-effects.js"></script>
   <script defer src="landkarte.js"></script>
   <script defer src="studio.js"></script>
   <script defer src="tv.js"></script>
@@ -65,7 +66,7 @@
               <span id="room-light-help" class="sr-only">Klicken zum Umschalten. Gedrückt halten zum Dimmen. Mit Pfeiltasten lässt sich die Helligkeit ebenfalls einstellen.</span>
               <div id="avatars"></div>
               <button type="button" class="map-object sofa" id="sofa" aria-pressed="false" aria-label="Sofa" disabled><span aria-hidden="true">Hinsetzen</span></button>
-              <button type="button" class="map-object coffee-table" id="coffee-table" aria-pressed="false" aria-label="Kaffee am Tisch" disabled><span aria-hidden="true">Kaffee nehmen</span></button>
+              <button type="button" class="map-object coffee-table" id="coffee-table" aria-haspopup="true" aria-label="Getränke am Tisch" disabled><span aria-hidden="true">Getränk wählen</span></button>
               <button type="button" class="fire" id="fire" aria-pressed="false" aria-label="Kaminfeuer" title="Kaminfeuer ein- oder ausschalten">
                 <span class="flame"></span><span class="flame"></span><span class="flame"></span>
               </button>
@@ -75,6 +76,7 @@
           </div>
           <section id="cinema" aria-label="Fernsehecke" hidden>
             <header><h2>Knödelkino</h2><button id="tv-close" aria-label="Zurück zur Lounge">×</button></header>
+            <button id="tv-dock-off" type="button" aria-label="Kleinen Fernseher ausschalten" title="Fernseher für alle ausschalten">×</button>
             <div id="tube">
               <div id="glass">
                 <div id="standby"><i>▶</i>Filmabend</div>
@@ -215,7 +217,7 @@
             <div id="tries"></div>
             <p id="feedback" aria-live="polite"></p>
             <strong id="points"></strong>
-            <button class="primary" id="next">Weiter →</button>
+
           </div>
           <p id="map-status" role="status"></p>
           <button id="exit-map" hidden>Spiel verlassen</button>
@@ -225,7 +227,12 @@
           <div class="compass" aria-hidden="true">N<br>✧</div>
           <svg id="atlas" xmlns="http://www.w3.org/2000/svg" aria-label="Stumme Karte">
             <g id="land"></g>
-            <g id="pin" visibility="hidden"><circle r="14"/></g>
+            <g id="pin" visibility="hidden">
+              <g class="map-signal">
+                <circle r="14"/><circle class="ripple" r="13"/>
+                <text x="0" y="-19" text-anchor="middle">✦ +1</text>
+              </g>
+            </g>
             <g id="remote" visibility="hidden"><path d="M0 0 L6 24 L12 15 L23 13 Z"/><text x="17" y="30"></text></g>
           </svg>
           <div id="zoom"><button aria-label="Vergrößern">+</button><button aria-label="Verkleinern">−</button><button aria-label="Ganze Karte">⛶</button></div>
@@ -235,9 +242,17 @@
     </main>
   </div>
 
-  <div id="knod-menu" popover>
+  <div id="drink-menu" class="room-menu" popover>
+    <strong>Am Kaffeetisch</strong>
+    <button type="button" data-drink="coffee">☕ Kaffee</button>
+    <button type="button" data-drink="cocoa">🍫 Kakao</button>
+    <button type="button" data-drink="">Tasse abstellen</button>
+  </div>
+
+  <div id="knod-menu" class="room-menu" popover>
     <strong id="knod-menu-name"></strong>
     <button type="button" data-choice="message">Privat schreiben</button>
+    <button type="button" data-choice="kiss">Kiss 💋</button>
     <button type="button" data-choice="greet">Grüßen <span aria-hidden="true">👋</span></button>
     <button type="button" data-choice="invite">Zum Spielen einladen</button>
     <button type="button" data-choice="sleep">Schlafen</button>

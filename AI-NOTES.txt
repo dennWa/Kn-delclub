@@ -6,3 +6,4 @@
 - Weihnachtslounge | scene.js + CSS-Schnee, Baumlicht per SSE, feste Sofaplätze, Kaffee bei Ankunft, Objektkonturen | Chromium 2 Fenster + mobil.
 - Knödelkino | tv.js, television.mjs, SSE, Links + Queue, Zoom, Popcorn | 2 Browser mit simuliertem Player OK, Cloud blockiert YouTube 403.
 - Lounge-Feinschliff | 5-s-Chatblasen für Raumchat, TV vorm Sofa, Player über Linkfeld, gemeinsamer Dimmer an rechter Wand, mehr Deko | Chromium Mehrspieler + drei Viewports.
+- Lounge + Spiele | Mini-TV aus, Kaffee/Kakao, Kiss mit Abdruck und Chat, Trefferklang + Karten-Autoübergang, Bricolage/DM Sans lokal.

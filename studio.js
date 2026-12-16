@@ -141,7 +141,10 @@ const Studio = (() => {
       redraw();
       byId('answer').value = '';
     }
+    const newHit = value?.phase === 'reveal' && value.correct && state?.phase !== 'reveal';
     state = value;
+    byId('easel').classList.toggle('correct-drawing', Boolean(state?.phase === 'reveal' && state.correct));
+    if (newHit && !byId('games').hidden && !byId('studio').hidden) GameEffects.chime();
     const waiting = !state || state.phase==='waiting';
     const finished = state?.phase==='finished';
     const active = state?.phase==='playing';

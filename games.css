@@ -81,3 +81,51 @@
   #compass { grid-template-columns: minmax(210px,35%) 1fr; grid-template-rows:auto; height:calc(100dvh - 60px); }
   #ocean { grid-row:auto; position:relative; }
 }
+
+@font-face {
+  font-family:"Bricolage Grotesque";
+  src:url("fonts/bricolage.woff2") format("woff2");
+  font-weight:400 800;
+  font-display:swap;
+}
+@font-face {
+  font-family:"DM Sans";
+  src:url("fonts/dm-sans.woff2") format("woff2");
+  font-weight:400 700;
+  font-display:swap;
+}
+#games { font-family:"DM Sans",system-ui,sans-serif; }
+#games select { font:inherit; }
+#games :is(h1,h2,.atlas-brand,#map-label,#paintTitle,#library button) {
+  font-family:"Bricolage Grotesque",system-ui,sans-serif;
+  font-style:normal;
+  letter-spacing:-.032em;
+}
+#games :is(h1,h2,.atlas-brand,#library button) { font-weight:800; }
+#library :is(small,b) { font-family:"DM Sans",system-ui,sans-serif; letter-spacing:normal; }
+#pin:not(.success) :is(.ripple,text) { display:none; }
+#pin.success circle { stroke:#bcffe1; filter:drop-shadow(0 0 3px #8cebc4); }
+#pin.success .ripple { transform-box:fill-box; transform-origin:center; animation:atlas-ripple .85s ease-out both; }
+#pin.success text {
+  fill:#fff6cc; stroke:#1e4447; stroke-width:5; paint-order:stroke;
+  font:800 21px "Bricolage Grotesque",system-ui,sans-serif; animation:atlas-point .95s ease-out both;
+}
+@keyframes atlas-ripple {
+  from { transform:scale(.8); opacity:1; }
+  to { transform:scale(2.6); opacity:0; }
+}
+@keyframes atlas-point {
+  0% { opacity:0; transform:translateY(4px); }
+  24%,80% { opacity:1; }
+  100% { opacity:0; transform:translateY(-13px); }
+}
+.correct-drawing #sheet { animation:canvas-glow 1.15s ease-out both; }
+.correct-drawing #resolution { color:#b5edc7; font-weight:700; }
+@keyframes canvas-glow {
+  0%,30% { box-shadow:0 0 0 3px #b1e4bb,0 0 20px #9cdebb88; }
+  to { box-shadow:0 0 0 1px #b1e4bb38; }
+}
+@media (prefers-reduced-motion:reduce) {
+  #pin.success .ripple,#pin.success text,.correct-drawing #sheet { animation:none; }
+  .correct-drawing #sheet { outline:2px solid #b1e4bb; }
+}

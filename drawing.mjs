@@ -48,7 +48,7 @@ function close(a, b) {
 export function drawingTable(tell) {
   const members = new Map();
   let phase = 'waiting', turn = 0, rounds, seconds, deadline, timer, artist, word, id;
-  let deck, history = [], lines = [], result;
+  let deck, history = [], lines = [], result, correct = false;
   const players = () => [...members.keys()];
   function view(player) {
     if (!members.has(player)) return null;
@@ -57,7 +57,7 @@ export function drawingTable(tell) {
       remaining: deadline ? Math.max(0,deadline-Date.now()) : null,
       host: players()[0] === player, drawing: player === artist, artist: artist?.view.name,
       word: phase === 'playing' && artist !== player ? undefined : word,
-      scores: players().map(p => [p.view.name,members.get(p)]), result, lines,
+      scores: players().map(p => [p.view.name,members.get(p)]), result, lines, correct,
     };
   }
   function sync() {
@@ -71,6 +71,7 @@ export function drawingTable(tell) {
     lines = [];
     history = [];
     result = '';
+    correct = false;
     deadline = seconds ? Date.now()+seconds*1000 : null;
     if (seconds) timer = setTimeout(() => finish(), seconds*1000);
     sync();
@@ -83,7 +84,17 @@ export function drawingTable(tell) {
       members.set(artist,members.get(artist)+1);
     }
     result = winner ? winner.view.name+' hat es erraten! +2 fürs Raten, +1 fürs Zeichnen.' : 'Keine Punkte in dieser Runde.';
-    phase = turn === rounds*members.size ? 'finished' : 'between';
+    const last = turn === rounds*members.size;
+    correct = Boolean(winner);
+    if (correct || last) {
+      phase = 'reveal';
+      timer = setTimeout(() => {
+        if (last) {
+          phase = 'finished';
+          sync();
+        } else begin();
+      }, last ? 1700 : 1400);
+    } else phase = 'between';
     sync();
   }
   function leave(player) {

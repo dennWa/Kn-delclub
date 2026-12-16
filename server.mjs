@@ -18,6 +18,8 @@ const assets = new Map([
   ['/landkarte.css', ['landkarte.css', 'text/css']],
   ['/tv.js', ['tv.js', 'text/javascript']],
   ['/tv.css', ['tv.css', 'text/css']],
+  ...['bricolage','dm-sans'].map(name => ['/fonts/' + name + '.woff2', ['fonts/' + name + '.woff2','font/woff2']]),
+  ['/game-effects.js', ['game-effects.js','text/javascript']],
   ['/studio.js', ['studio.js', 'text/javascript']],
   ['/games.css', ['games.css', 'text/css']],
   ...['travel.webp','painter.webp'].map(file => ['/' + file, [file,'image/webp']]),
@@ -70,7 +72,8 @@ function broadcast(event, data) {
 function scheduleLeave(player) {
   clearTimeout(player.leave);
   player.leave = setTimeout(() => {
-    clearTimeout(player.coffeeTimer);
+    clearTimeout(player.drinkTimer);
+    clearTimeout(player.kissTimer);
     painting.leave(player);
     player.match?.leave();
     players.delete(player.token);
@@ -152,8 +155,8 @@ function activeGuest(id) {
   return [...players.values()].find(item => item.view.id === id && item.announced);
 }
 
-function publicMessage(guest, text) {
-  const message = { senderId: guest.id, name: guest.name, text, time: Date.now() };
+function publicMessage(guest, text, kissTarget) {
+  const message = { senderId: guest.id, name: guest.name, text, kissTarget, time: Date.now() };
   history.push(message);
   if (history.length > 50) history.shift();
   broadcast('chat', message);
@@ -220,7 +223,7 @@ function inviteToGame(player, action, now) {
 }
 
 function perform(player, action) {
-  const limits = { tv: 0, watch: 250, joinPaint: 250, leavePaint: 0, startPaint: 100, answerPaint: 100, nextPaint: 0, passPaint: 0, ink: 0, pointer: 30, guess: 0, next: 0, startMap: 0, leaveMap: 0, move: 75, chat: 450, light: 0, tree: 250, fire: 250, sofa: 350, coffee: 350, sleep: 260, greet: 650, invite: 850, answer: 350 };
+  const limits = { tv: 0, watch: 250, joinPaint: 250, leavePaint: 0, startPaint: 100, answerPaint: 100, nextPaint: 0, passPaint: 0, ink: 0, pointer: 30, guess: 0, startMap: 0, leaveMap: 0, move: 75, chat: 450, light: 0, tree: 250, fire: 250, sofa: 350, drink: 350, kiss: 900, sleep: 260, greet: 650, invite: 850, answer: 350 };
   const kind = action?.type;
   if (!Object.hasOwn(limits, kind)) return [400, { error: 'Unbekannte Aktion.' }];
   const now = Date.now();
@@ -233,7 +236,6 @@ function perform(player, action) {
   }
   switch (kind) {
     case 'guess':
-    case 'next':
     case 'startMap':
     case 'leaveMap':
     case 'pointer':
@@ -241,8 +243,9 @@ function perform(player, action) {
       break;
     case 'move':
       if (!canWalk(action.x, action.y)) return [400, { error: 'Dort ist kein Gehweg.' }];
-      clearTimeout(player.coffeeTimer);
-      player.coffeeTimer = null;
+      clearTimeout(player.drinkTimer);
+      clearTimeout(player.kissTimer);
+      player.drinkTimer = null;
       const wasSeated = view.seated;
       view.x = Math.round(action.x);
       view.y = Math.round(action.y);
@@ -267,6 +270,29 @@ function perform(player, action) {
       }
       break;
     }
+    case 'kiss': {
+      const guest = action.target === testKnöd.id ? testKnöd : activeGuest(action.target)?.view;
+      if (!guest || guest === view) return [404, { error: 'Dieser Knöd ist nicht mehr in der Lounge.' }];
+      clearTimeout(player.kissTimer);
+      clearTimeout(player.drinkTimer);
+      player.drinkTimer = null;
+      const stoodUp = view.seated;
+      function approach(remaining) {
+        const { x, y } = KnoedelRoom.kissSpot(view, guest);
+        const duration = KnoedelRoom.walkTime(view, { x, y });
+        Object.assign(view, { x, y, seated: false, sleeping: false, popcorn: false });
+        broadcast('player', view);
+        player.kissTimer = setTimeout(() => {
+          if (guest !== testKnöd && !activeGuest(guest.id)) return;
+          if (Math.hypot(view.x - guest.x, view.y - guest.y) <= 38) {
+            publicMessage(view, view.name + ' gibt ' + guest.name + ' einen Kuss.', guest.id);
+          } else if (remaining > 0) approach(remaining - 1);
+        }, duration);
+      }
+      approach(2);
+      if (stoodUp) syncSofa();
+      break;
+    }
     case 'greet': {
       const guest = action.target === testKnöd.id ? testKnöd : activeGuest(action.target)?.view;
       if (!guest || guest === view) return [404, { error: 'Dieser Knöd ist nicht mehr in der Lounge.' }];
@@ -280,6 +306,7 @@ function perform(player, action) {
     }
     case 'watch':
     case 'sofa': {
+      clearTimeout(player.kissTimer);
       const seated = [...players.values()].filter(item => item.view.seated);
       if (kind === 'watch') {
         if (!view.seated && seated.length >= sofaCapacity) return [409, {error:'Alle Sofaplätze sind besetzt.'}];
@@ -296,18 +323,20 @@ function perform(player, action) {
         broadcast('player', view);
       } else {
         if (seated.length >= sofaCapacity) return [409, { error: 'Das Sofa ist gerade voll.' }];
-        clearTimeout(player.coffeeTimer);
-        player.coffeeTimer = null;
+        clearTimeout(player.drinkTimer);
+        player.drinkTimer = null;
         KnoedelRoom.sit(view, seated.map(item => item.view), action.right === true);
       }
       syncSofa();
       break;
     }
-    case 'coffee': {
-      if (player.coffeeTimer) break;
+    case 'drink': {
+      if (![null, 'coffee', 'cocoa'].includes(action.drink)) return [400, { error: 'Wähle ein Getränk.' }];
+      if (player.drinkTimer || (view.drink ?? null) === action.drink) break;
+      clearTimeout(player.kissTimer);
       const stoodUp = view.seated;
-      player.coffeeTimer = KnoedelRoom.fetchCoffee(view, next => {
-        player.coffeeTimer = null;
+      player.drinkTimer = KnoedelRoom.fetchDrink(view, action.drink, next => {
+        player.drinkTimer = null;
         Object.assign(view, next);
         broadcast('player', view);
       });

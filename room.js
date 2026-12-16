@@ -49,12 +49,21 @@
   }
 
   const tableSpot = { x: 374, y: 197 };
-  function fetchCoffee(guest, update) {
+  function fetchDrink(guest, drink, update) {
     const duration = walkTime(guest, tableSpot);
     const walking = { ...guest, ...tableSpot, popcorn: false, seated: false, sleeping: false };
     update(walking);
-    return setTimeout(() => update({ ...walking, coffee: !guest.coffee }), duration + 120);
+    return setTimeout(() => update({ ...walking, drink }), duration + 120);
   }
 
-  globalThis.KnoedelRoom = { canWalk, walkBounds, palette, normalizeName, sofaCapacity, testKnöd, games, invitationTest, arrangeSofa, sit, walkTime, fetchCoffee };
+  function kissSpot(from, to) {
+    const y = Math.min(297, Math.max(to.seated ? 187 : 168, to.y));
+    const { left, right } = walkBounds(y);
+    const side = from.x > to.x ? 1 : -1;
+    const preferred = Math.round(to.x + side * 23);
+    const x = preferred < left || preferred > right ? Math.round(to.x - side * 23) : preferred;
+    return { x: Math.max(left, Math.min(right, x)), y };
+  }
+
+  globalThis.KnoedelRoom = { canWalk, walkBounds, palette, normalizeName, sofaCapacity, testKnöd, games, invitationTest, arrangeSofa, sit, walkTime, fetchDrink, kissSpot };
 })();

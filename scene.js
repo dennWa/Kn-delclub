@@ -343,9 +343,9 @@ function paintLounge(canvas, lit, treeLights = true, roomLight = 100) {
   oval(411, 174, 31, 10, '#6d4445');
   oval(411, 170, 31, 10, '#cd936e');
   oval(411, 170, 27, 7, '#b47b60');
-  for (const [x, y, color] of [[402, 165, '#edc2ae'], [416, 169, '#d4b8dd']]) {
+  for (const [x, y, color, drink] of [[402, 165, '#edc2ae', '#643d36'], [416, 169, '#d4b8dd', '#aa7054']]) {
     box(x - 3, y - 6, 9, 7, color);
-    box(x - 2, y - 5, 6, 1, '#70474c');
+    box(x - 2, y - 5, 6, 1, drink);
     box(x + 6, y - 5, 2, 4, color);
   }
   box(403, 153, 1, 4, '#ffe2b962');

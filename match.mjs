@@ -10,7 +10,11 @@ export function createMatch(players, tell) {
     const seat = players.indexOf(player);
     return { id, names, seat, board: game && MapQuiz.view(game, seat) };
   }
+  function sync() {
+    for (const member of players) tell(member, 'match', view(member));
+  }
   function leave() {
+    game = null;
     for (const player of players) {
       delete player.match;
       tell(player, 'match', null);
@@ -29,10 +33,11 @@ export function createMatch(players, tell) {
     if (action.type === 'startMap') {
       if (seat || game || !Object.hasOwn(atlas, action.map) || !['team', 'duel'].includes(action.mode)) return;
       game = MapQuiz.start(action.map, action.mode);
-    } else if (game) {
-      MapQuiz.update(game, seat, action);
+    } else if (game && action.type === 'guess') {
+      const current = game;
+      MapQuiz.guess(current, seat, action, () => { if (game === current) sync(); });
     }
-    for (const member of players) tell(member, 'match', view(member));
+    sync();
   }
   for (const player of players) {
     player.match = { act, leave, view };

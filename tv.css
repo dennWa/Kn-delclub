@@ -93,3 +93,11 @@
 @media(max-height:560px) and (min-width:761px) {
   .room-panel.docked { overflow:auto; grid-template-rows:270px auto; }
 }
+
+#tv-dock-off { display:none; }
+.docked #cinema { position:relative; }
+.docked #cinema > #tv-dock-off {
+  display:block; position:absolute; z-index:1; top:12px;
+  right:max(12px,calc(50% - 180px)); width:40px; height:40px; padding:0;
+  background:#392633; color:#ffe2ae; font:26px/1 system-ui,sans-serif;
+}

@@ -156,7 +156,7 @@ const Cinema = (() => {
     else if (byId('glass').requestFullscreen) byId('glass').requestFullscreen();
     else message.textContent = 'Vollbild direkt im YouTube-Player wählen.';
   };
-  byId('tv-off').onclick = () => send('off');
+  byId('tv-off').onclick = byId('tv-dock-off').onclick = () => send('off');
   byId('tv-next').onclick = () => send(state.video?'next':'pick',{key:state.video?.key ?? state.queue[0]?.key});
   byId('tv-toggle').onclick = () => send(state.playing?'pause':'resume',{time:current()});
 

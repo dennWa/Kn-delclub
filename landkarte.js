@@ -6,7 +6,6 @@ const Landkarte = (() => {
   const opponent = byId('opponent');
   const begin = byId('begin');
   const notice = byId('map-status');
-  const next = byId('next');
   let region = 'eu';
   let mode = 'solo';
   let match, solo, board, drag;
@@ -90,8 +89,9 @@ const Landkarte = (() => {
     if (match) {
       if (!await action(type, data)) notice.textContent = 'Verbindung prüfen und erneut versuchen.';
     } else if (solo) {
-      MapQuiz.update(solo, 0, { type, ...data });
-      render(MapQuiz.view(solo, 0));
+      const current = solo;
+      MapQuiz.guess(current, 0, data, () => { if (solo === current) render(MapQuiz.view(current, 0)); });
+      render(MapQuiz.view(current, 0));
     }
   }
 
@@ -141,7 +141,8 @@ const Landkarte = (() => {
 
   function render(state) {
     const areas = atlas[region].regions;
-    if (board?.index !== state.index || state.revealed) zoom(1);
+    const newReveal = state.revealed && (!board?.revealed || board.index !== state.index);
+    if (newReveal && !state.hits.includes(state.target)) zoom(1);
     board = state;
     const done = state.index === areas.length;
     const target = areas[state.target];
@@ -172,8 +173,6 @@ const Landkarte = (() => {
         }
       }
     }
-    next.hidden = !state.revealed;
-    next.textContent = state.index === areas.length - 1 ? 'Ergebnis ansehen' : 'Weiter →';
     land.classList.toggle('active', !done && !state.revealed);
     for (const group of land.children) {
       const i = Number(group.dataset.id);
@@ -185,10 +184,14 @@ const Landkarte = (() => {
       group.setAttribute('class', color);
     }
     pin.setAttribute('visibility', state.revealed ? 'visible' : 'hidden');
-    if (state.revealed) pin.setAttribute('transform', 'translate(' + target.x + ' ' + target.y + ')');
+    pin.classList.toggle('success', Boolean(state.revealed && hit));
+    if (state.revealed) {
+      const {x,y} = state.hitPoint ?? target;
+      pin.setAttribute('transform', 'translate(' + x + ' ' + y + ')');
+      if (newReveal && hit && !byId('games').hidden && !byId('compass').hidden) GameEffects.chime();
+    }
   }
 
-  next.onclick = () => send('next');
   byId('exit-map').onclick = () => {
     if (match && !board?.scores) return send('leaveMap');
     if (match) {
@@ -231,7 +234,7 @@ const Landkarte = (() => {
   svg.onpointercancel = () => { drag = null; };
   svg.onpointerup = () => {
     if (drag?.area && !drag.moved && land.classList.contains('active')) {
-      send('guess', { region: Number(drag.area.dataset.id) });
+      send('guess', { region: Number(drag.area.dataset.id), x: drag.start.x, y: drag.start.y });
     }
     drag = null;
   };
