@@ -8,6 +8,51 @@ const Landkarte = (() => {
   const notice = byId('map-status');
   let region = 'eu';
   let mode = 'solo';
+  let count;
+  let clock;
+  let results = {};
+  if (staticPreview) {
+    try { results = JSON.parse(localStorage.getItem('compass-times')) || {}; } catch {}
+  }
+  const timed = byId('timed');
+
+  function format(ms) {
+    const seconds = (Math.floor(ms % 60000 / 10) / 100).toFixed(2).padStart(5, '0');
+    return Math.floor(ms / 60000) + ':' + seconds;
+  }
+
+  function records(value = results) {
+    results = value;
+    byId('ranking').hidden = !count || !timed.checked || Boolean(board && !board.scores);
+    const label = region === 'eu' ? ' Länder' : ' Bundesländer';
+    byId('rank-title').textContent = 'Top 10 · ' + count + label;
+    const list = results[[region, count, mode].join('-')] || [];
+    byId('times').replaceChildren(...list.map(entry => {
+      const row = document.createElement('li');
+      const time = document.createElement('strong');
+      time.textContent = format(entry.time);
+      row.append(time, entry.name);
+      return row;
+    }));
+    if (!list.length) byId('times').textContent = 'Noch keine Bestzeit';
+  }
+  timed.onchange = () => records();
+
+  function amounts() {
+    byId('options').hidden = !count;
+    byId('amount-label').textContent = region === 'eu' ? 'Wie viele Länder?' : 'Wie viele Bundesländer?';
+    byId('amounts').replaceChildren(...MapQuiz.sizes[region].map(size => {
+      const button = document.createElement('button');
+      button.textContent = size;
+      button.setAttribute('aria-pressed', size === count);
+      button.onclick = () => {
+        count = size;
+        amounts();
+      };
+      return button;
+    }));
+    records();
+  }
   let match, solo, board, drag;
   let scale = 1;
   let lastPointer = 0;
@@ -54,6 +99,8 @@ const Landkarte = (() => {
   }
 
   function setup() {
+    clearInterval(clock);
+    amounts();
     byId('setup').hidden = !!match?.seat;
     byId('round').hidden = true;
     byId('exit-map').hidden = !match;
@@ -68,7 +115,7 @@ const Landkarte = (() => {
     for (const button of document.querySelectorAll('.choices button')) {
       button.hidden = (match && button.dataset.mode === 'solo') ||
         (staticPreview && button.dataset.mode && button.dataset.mode !== 'solo');
-      button.setAttribute('aria-pressed', button.dataset.map === region || button.dataset.mode === mode);
+      button.setAttribute('aria-pressed', button.dataset.map === region && !!count || button.dataset.mode === mode);
     }
     members();
     land.classList.remove('active');
@@ -78,7 +125,10 @@ const Landkarte = (() => {
   for (const button of document.querySelectorAll('.choices button')) {
     button.onclick = () => {
       mode = button.dataset.mode || mode;
-      region = button.dataset.map || region;
+      if (button.dataset.map) {
+        region = button.dataset.map;
+        count = MapQuiz.sizes[region][0];
+      }
       notice.textContent = '';
       setup();
     };
@@ -90,16 +140,28 @@ const Landkarte = (() => {
       if (!await action(type, data)) notice.textContent = 'Verbindung prüfen und erneut versuchen.';
     } else if (solo) {
       const current = solo;
-      MapQuiz.guess(current, 0, data, () => { if (solo === current) render(MapQuiz.view(current, 0)); });
+      MapQuiz.guess(current, 0, data, () => {
+        if (solo !== current) return;
+        if (current.started && current.boards[0].index === current.order.length) {
+          MapQuiz.record(results, current, [guests.get(client.id).name]);
+          try { localStorage.setItem('compass-times', JSON.stringify(results)); } catch {}
+        }
+        render(MapQuiz.view(current, 0));
+      });
       render(MapQuiz.view(current, 0));
     }
   }
 
   begin.onclick = async () => {
     notice.textContent = '';
-    if (match) return send('startMap', { map: region, mode });
+    const settings = { map: region, mode, count, timed: timed.checked };
+    if (match) return send('startMap', settings);
+    if (mode === 'solo' && timed.checked && !staticPreview) {
+      if (!await action('solo', settings)) notice.textContent = status.lastElementChild.textContent;
+      return;
+    }
     if (mode === 'solo') {
-      solo = MapQuiz.start(region, mode);
+      solo = MapQuiz.start(region, mode, count, timed.checked);
       render(MapQuiz.view(solo, 0));
     } else {
       const sent = await action('invite', { target: opponent.value, game: 'map' });
@@ -120,7 +182,8 @@ const Landkarte = (() => {
     if (entering) {
       openGame('compass');
       if (mode === 'solo') mode = 'team';
-      remote.querySelector('text').textContent = match.names[1 - match.seat];
+      count ??= MapQuiz.sizes[region][0];
+      remote.querySelector('text').textContent = match.names[1 - match.seat] ?? '';
     }
     if (match?.board) {
       if (match.board.scores) remote.setAttribute('visibility', 'hidden');
@@ -129,6 +192,8 @@ const Landkarte = (() => {
         draw();
       }
       mode = match.board.mode;
+      count = match.board.total;
+      timed.checked = match.board.elapsed !== null;
       render(match.board);
     } else {
       board = null;
@@ -144,20 +209,31 @@ const Landkarte = (() => {
     const newReveal = state.revealed && (!board?.revealed || board.index !== state.index);
     if (newReveal && !state.hits.includes(state.target)) zoom(1);
     board = state;
-    const done = state.index === areas.length;
+    clearInterval(clock);
+    const elapsed = byId('elapsed');
+    elapsed.textContent = '';
+    if (state.elapsed !== null) {
+      const start = performance.now() - state.elapsed;
+      elapsed.textContent = format(state.elapsed);
+      if (state.time == null) clock = setInterval(() => {
+        elapsed.textContent = format(Math.floor(performance.now() - start));
+      }, 50);
+    }
+    records();
+    const done = state.index === state.total;
     const target = areas[state.target];
     const hit = state.hits.includes(state.target);
     byId('setup').hidden = true;
     byId('round').hidden = false;
     byId('exit-map').hidden = false;
     byId('exit-map').textContent = done ? 'Zur Spielauswahl' : 'Spiel verlassen';
-    byId('players').textContent = match ? match.names.join(mode === 'team' ? ' & ' : ' gegen ') : 'Solo';
-    byId('progress').max = areas.length;
+    byId('players').textContent = match && mode !== 'solo' ? match.names.join(mode === 'team' ? ' & ' : ' gegen ') : 'Solo';
+    byId('progress').max = state.total;
     byId('progress').value = state.hits.length + state.misses.length;
-    byId('count').textContent = done ? 'Ergebnis' : 'Frage ' + (state.index + 1) + ' von ' + areas.length;
+    byId('count').textContent = done ? 'Ergebnis' : 'Frage ' + (state.index + 1) + ' von ' + state.total;
     byId('target').textContent = done ? 'Geschafft!' : target.name;
     byId('tries').textContent = done ? '' : '●'.repeat(3 - state.wrong.length) + '○'.repeat(state.wrong.length);
-    byId('points').textContent = state.hits.length + ' / ' + areas.length + ' Punkte';
+    byId('points').textContent = state.hits.length + ' / ' + state.total + ' Punkte';
     const feedback = byId('feedback');
     feedback.textContent = state.wrong.length ? 'Daneben. Versuch es noch einmal.' : 'Klicke auf die gesuchte Fläche.';
     if (state.revealed) feedback.textContent = hit ? 'Richtig! +1 Punkt' : 'Aufgedeckt. Kein Punkt.';
@@ -252,5 +328,5 @@ const Landkarte = (() => {
     };
   });
   setup();
-  return { members, sync, pointer };
+  return { members, sync, pointer, records };
 })();

@@ -34,7 +34,7 @@ let lastMove = -Infinity;
 let fireplace;
 let treeLights = true;
 let drinkTimer;
-const drinkMenu = byId('drink-menu');
+let movieActive = false;
 const tree = byId('tree');
 const roomLightSwitch = byId('room-light');
 let roomLight = 100;
@@ -53,7 +53,7 @@ function showRoomLight(level) {
   drawRoom();
 }
 
-// Use the same 640 × 320 room coordinates for the outline and pointer target.
+// Use the same 640 × 352 room coordinates for the outline and pointer target.
 function outlineObject(button, bounds, contour) {
   const [x,y,width,height] = bounds;
   Object.assign(button.style, {
@@ -129,7 +129,7 @@ function showGuest(guest, animate) {
   const { element } = avatar;
   element.classList.toggle('seated', Boolean(guest.seated));
   element.classList.toggle('sleeping', Boolean(guest.sleeping));
-  element.classList.toggle('popcorn', Boolean(guest.popcorn));
+  element.classList.toggle('popcorn', movieActive && Boolean(guest.popcorn));
   element.classList.toggle('has-drink', Boolean(guest.drink));
   element.classList.toggle('cocoa', guest.drink === 'cocoa');
   element.classList.toggle('crowded', guest.seated && guest.seatCount >= 4);
@@ -141,9 +141,9 @@ function showGuest(guest, animate) {
   if (guest.id === client.id) {
     sofa.setAttribute('aria-pressed', Boolean(guest.seated));
     sofa.firstElementChild.textContent = guest.seated ? 'Aufstehen' : 'Hinsetzen';
-    for (const button of drinkMenu.querySelectorAll('button')) {
-      button.hidden = button.dataset.drink ? button.dataset.drink === guest.drink : !guest.drink;
-    }
+    const label = guest.drink ? 'Tasse abstellen' : 'Kakao holen';
+    coffeeTable.firstElementChild.textContent = label;
+    coffeeTable.setAttribute('aria-label', label);
   }
   if (!previous || previous.name !== guest.name) {
     element.lastElementChild.textContent = guest.name;
@@ -151,7 +151,20 @@ function showGuest(guest, animate) {
   }
 
   if (!previous || previous.x !== guest.x || previous.y !== guest.y) {
-    const speed = previous && animate ? KnoedelRoom.walkTime(previous, guest) : 0;
+    let speed = 0;
+    if (previous && animate && map.clientWidth) {
+      // Start each new leg at the current interpolated position.
+      const current = {
+        x: element.offsetLeft * scene.width / map.clientWidth,
+        y: element.offsetTop * scene.height / map.clientHeight,
+      };
+      element.style.transition = 'none';
+      element.style.left = current.x / scene.width * 100 + '%';
+      element.style.top = current.y / scene.height * 100 + '%';
+      void element.offsetWidth;
+      element.style.transition = '';
+      speed = KnoedelRoom.walkTime(current, guest);
+    }
     clearTimeout(avatar.timer);
     element.classList.toggle('walking', speed > 0 && !guest.sleeping);
     if (speed) avatar.timer = setTimeout(() => element.classList.remove('walking'), speed);
@@ -191,8 +204,10 @@ function updateMembers() {
     entry.append(dot, button);
     fragment.append(entry);
   }
+  byId('toggle-momo').textContent = guests.has(testKnöd.id) ? 'Momo entfernen' : 'Momo hinzufügen';
   memberList.replaceChildren(fragment);
   Landkarte.members();
+  Board.members();
 }
 
 function showMessage(message) {
@@ -279,7 +294,9 @@ async function start() {
       }
       room.players.forEach(guest => showGuest(guest, false));
       updateMembers();
+      Landkarte.records(room.records);
       Landkarte.sync(room.match);
+      if (room.four) Board.sync(room.four);
       Studio.restore(room.paint, room.strokes);
       chatLog.querySelectorAll('.chat-entry').forEach(entry => entry.remove());
       for (const id of requestCards.keys()) removeRequest(id);
@@ -306,6 +323,8 @@ async function start() {
     listen('fire', showFire);
     listen('tree', showTree);
     listen('light', showRoomLight);
+    listen('four', Board.sync);
+    listen('records', Landkarte.records);
     listen('paint', Studio.sync);
     listen('ink', Studio.ink);
     listen('match', Landkarte.sync);
@@ -316,7 +335,9 @@ async function start() {
       if (result.name) {
         const message = result.name + (result.result === 'declined' ? ' hat abgelehnt.' : ' konnte die Einladung nicht annehmen.');
         status.lastElementChild.textContent = message;
-        if (!byId('games').hidden) byId('map-status').textContent = message;
+        if (!byId('games').hidden) {
+          byId(byId('four').hidden ? 'map-status' : 'four-message').textContent = message;
+        }
       }
     });
     listen('game-room', event => {
@@ -344,6 +365,7 @@ async function action(type, data) {
       clearTimeout(drinkTimer);
       drinkTimer = null;
     }
+    if (type === 'momo') data.visible ? showGuest(testKnöd, false) : removeGuest(testKnöd.id);
     if (type === 'tree') showTree(!treeLights);
     if (type === 'light') showRoomLight(data?.level ?? (roomLight ? 0 : lastRoomLight));
     if (type === 'fire') showFire(!fireplace);
@@ -403,7 +425,7 @@ map.addEventListener('keydown', event => {
   const guest = guests.get(client.id);
   if (!guest) return;
   const [dx, dy] = arrows[event.key];
-  const y = Math.min(297, Math.max(168, guest.y + dy));
+  const y = Math.min(329, Math.max(168, guest.y + dy));
   const { left, right } = walkBounds(y);
   walk(Math.min(right, Math.max(left, guest.x + dx)), y);
 });
@@ -455,13 +477,12 @@ sofa.addEventListener('click', event => {
   const rect = sofa.getBoundingClientRect();
   void action('sofa', { right: event.clientX > rect.left + rect.width / 2 });
 });
-coffeeTable.addEventListener('click', () => openRoomMenu(drinkMenu, coffeeTable));
-drinkMenu.addEventListener('click', event => {
-  const button = event.target.closest('button');
-  if (!button) return;
-  drinkMenu.hidePopover();
-  void action('drink', { drink: button.dataset.drink || null });
-});
+coffeeTable.onclick = () => action('drink', { drink: guests.get(client.id)?.drink ? null : 'cocoa' });
+byId('gear').onclick = () => openRoomMenu(byId('room-settings'), byId('gear'));
+byId('toggle-momo').onclick = () => {
+  byId('room-settings').hidePopover();
+  action('momo', { visible: !guests.has(testKnöd.id) });
+};
 
 function openKnodMenu(id, anchor) {
   const guest = guests.get(id);
@@ -639,7 +660,7 @@ byId('chat-form').addEventListener('submit', async event => {
 
 function openGame(id) {
   selectTab(byId('games-tab'));
-  for (const section of ['library','compass','studio']) byId(section).hidden = section !== id;
+  for (const section of ['library','compass','studio','four']) byId(section).hidden = section !== id;
   window.scrollTo(0,0);
 }
 for (const button of document.querySelectorAll('[data-open]')) {
@@ -649,7 +670,7 @@ for (const button of document.querySelectorAll('[data-open]')) {
 function selectTab(chosen) {
   if (chosen.id === 'games-tab') {
     byId('library').hidden = false;
-    byId('studio').hidden = byId('compass').hidden = true;
+    byId('four').hidden = byId('studio').hidden = byId('compass').hidden = true;
   }
   for (const tab of tabs) {
     const active = tab === chosen;

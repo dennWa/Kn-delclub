@@ -8,12 +8,15 @@
     return order;
   }
 
-  function start(map, mode) {
+  const sizes = { eu: [10,20,30,40,50], de: [5,10,16] };
+
+  function start(map, mode, count, timed) {
     const order = shuffle(atlas[map].regions.length);
+    if (sizes[map].includes(count)) order.length = count;
     const boards = Array.from({ length: mode === 'duel' ? 2 : 1 }, () => ({
       index: 0, wrong: [], hits: [], misses: [], revision: 0,
     }));
-    return { map, mode, boards, order };
+    return { map, mode, boards, order, started: timed ? Date.now() : null };
   }
 
   function guess(game, player, action, advance) {
@@ -41,6 +44,9 @@
     }
     board.revision++;
     if (board.revealed) {
+      if (game.started && board.index === game.order.length - 1) {
+        board.time = Date.now() - game.started;
+      }
       setTimeout(() => {
         board.index++;
         board.wrong = [];
@@ -56,9 +62,20 @@
     const board = game.boards[game.mode === 'duel' ? player : 0];
     const complete = game.boards.every(item => item.index === game.order.length);
     return {
-      ...board, map: game.map, mode: game.mode, target: game.order[board.index],
+      ...board, total: game.order.length, elapsed: game.started ? board.time ?? Date.now() - game.started : null, map: game.map, mode: game.mode, target: game.order[board.index],
       scores: complete ? game.boards.map(item => item.hits.length) : null,
     };
   }
-  globalThis.MapQuiz = { start, guess, view };
+  function record(records, game, names) {
+    if (!game.started) return;
+    const key = [game.map, game.order.length, game.mode].join('-');
+    const list = records[key] ??= [];
+    for (const [i, board] of game.boards.entries()) {
+      if (board.hits.length !== game.order.length) continue;
+      const name = game.mode === 'team' ? names.join(' & ') : names[i];
+      list.push({ name, time: board.time });
+    }
+    records[key] = list.sort((a,b) => a.time - b.time).slice(0,10);
+  }
+  globalThis.MapQuiz = { start, guess, view, sizes, record };
 })();

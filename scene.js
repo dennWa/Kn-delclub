@@ -32,24 +32,24 @@ function paintLounge(canvas, lit, treeLights = true, roomLight = 100) {
     return seed / 4294967296;
   };
 
-  const backdrop = ctx.createLinearGradient(0, 0, 0, 320);
+  const backdrop = ctx.createLinearGradient(0, 0, 0, canvas.height);
   backdrop.addColorStop(0, '#302939');
   backdrop.addColorStop(1, '#1e192c');
-  box(0, 0, 640, 320, backdrop);
+  box(0, 0, 640, canvas.height, backdrop);
   for (let i = 0; i < 165; i++) {
-    box(Math.floor(random() * 640), Math.floor(random() * 320), 1, 1, '#d6a5a81e');
+    box(Math.floor(random() * 640), Math.floor(random() * canvas.height), 1, 1, '#d6a5a81e');
   }
-  oval(320, 305, 313, 12, '#171421');
+  oval(320, 337, 313, 12, '#171421');
 
-  const floor = [[65, 144], [575, 144], [632, 293], [623, 305], [17, 305], [8, 293]];
+  const floor = [[65, 144], [575, 144], [632, 325], [623, 337], [17, 337], [8, 325]];
   path(floor.map(([x, y]) => [x, y + 9]), '#352235');
-  path([[8, 293], [632, 293], [623, 305], [17, 305]], '#9b624c');
-  box(18, 305, 604, 3, '#4d302e');
+  path([[8, 325], [632, 325], [623, 337], [17, 337]], '#9b624c');
+  box(18, 337, 604, 3, '#4d302e');
   path(floor, '#ab7257');
   ctx.save();
   ctx.clip();
   const boards = ['#a76850', '#ad6f53', '#ba7d5d', '#a96e55', '#b57a5a', '#b17558'];
-  for (let y = 144, row = 0; y < 307; y += 14, row++) {
+  for (let y = 144, row = 0; y < 339; y += 14, row++) {
     const offset = (row % 3) * 29 - 70;
     for (let x = offset; x < 640; x += 87) {
       box(x, y, 87, 14, boards[Math.floor(random() * boards.length)]);
@@ -260,11 +260,15 @@ function paintLounge(canvas, lit, treeLights = true, roomLight = 100) {
   box(72, 191, 20, 2, '#bf8864');
   box(73, 195, 19, 2, '#ab7556');
   path([[73, 188], [77, 183], [86, 183], [89, 190], [85, 196], [78, 195], [79, 190]], '#b78c9e');
+  ctx.save();
+  ctx.translate(0, 30);
   path([[219, 277], [303, 277], [311, 300], [211, 300]], '#734d62');
   path([[221, 280], [301, 280], [305, 296], [215, 296]], '#9a6777');
   for (const x of [234, 260, 286]) {
     path([[x - 6, 288], [x, 284], [x + 6, 288], [x, 292]], '#d19a8c');
   }
+
+  ctx.restore();
 
   // Reading nook along the lower wall, beside the walking area.
   oval(77, 228, 28, 12, '#5e364e65');

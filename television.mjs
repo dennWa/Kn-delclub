@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 
 export function television(broadcast) {
   let video = null;
+  let recent = [];
   let queue = [];
   let suggestion = null;
   let position = 0;
@@ -13,7 +14,7 @@ export function television(broadcast) {
 
   function view() {
     const elapsed = playing && !waiting ? (Date.now() - since) / 1000 : 0;
-    return { video, queue, suggestion, playing, waiting, revision, position: position + elapsed };
+    return { video, recent, queue, suggestion, playing, waiting, revision, position: position + elapsed };
   }
 
   function publish() {
@@ -66,6 +67,10 @@ export function television(broadcast) {
       return select(null);
     }
     if (!video || video.key !== key || action.revision !== revision) return;
+    if (command === 'played' && recent[0]?.key !== key) {
+      recent = [video, ...recent.filter(old => old.code !== video.code)].slice(0, 10);
+      return publish();
+    }
     if (command === 'ended' || command === 'next') return select(queue.shift() ?? null);
     if (command === 'ready') return release(player.view.id);
     if (!Number.isFinite(time) || time < 0 || time > 604800) return;

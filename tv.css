@@ -2,7 +2,7 @@
 .map-space { position:relative; overflow:hidden; }
 #map { transform-origin:0 0; }
 #tv {
-  position:absolute; left:12.1875%; top:67.5%; width:14.84375%; height:15.625%;
+  position:absolute; left:12.1875%; top:61.36%; width:14.84375%; height:14.205%;
   border:0; padding:0; border-radius:5%; background:transparent; box-shadow:none;
 }
 #tv:hover,#tv:focus-visible { outline:1px solid #ffd498; }
