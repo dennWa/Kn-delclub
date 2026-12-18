@@ -1,6 +1,6 @@
 # Knödelclub
 
-Unter **Spiele** findest du Knödelkompass und Montagsmaler.
+Unter **Spiele** findest du Knödelkompass, Vier gewinnt und Montagsmaler.
 
 Öffne `index.html` per Doppelklick für eine Vorschau mit einem Knöd und Kamin. Für gemeinsamen Chat und mehrere Knödel starte die Lounge mit Node.js. In PowerShell:
 
@@ -11,7 +11,7 @@ node server.mjs
 
 Öffne anschließend http://localhost:3000 und wähle einen Namen. Zwei Browserfenster bekommen je einen Knöd. Ihr könnt euch über den begehbaren Boden bewegen, den Kamin umschalten und im Raumchat schreiben. Für einen anderen Namen lade die Seite neu und tritt erneut bei.
 
-Klicke aufs Sofa, um dich hinzusetzen. Auf dem eigenen Knöd kannst du dann Schlafen oder Aufstehen wählen. Der Kaffeetisch gibt dir eine Tasse und nimmt sie beim nächsten Klick zurück. Andere Knödel lassen sich anklicken, um sie zu grüßen, ihnen privat zu schreiben oder sie einzuladen. Momo ist der Testknöd für private Nachrichten und Spiele-Anfragen.
+Klicke aufs Sofa, um dich hinzusetzen. Auf dem eigenen Knöd kannst du dann Schlafen oder Aufstehen wählen. Der Tisch gibt dir eine Tasse Kakao und nimmt sie beim nächsten Klick zurück. Andere Knödel lassen sich anklicken, um sie zu grüßen, ihnen privat zu schreiben oder sie einzuladen. Über das Zahnrad bei „Im Raum“ kannst du den Testknöd Momo hinzufügen und entfernen.
 
 ## Im selben WLAN spielen
 

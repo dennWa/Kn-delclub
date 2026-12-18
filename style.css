@@ -102,7 +102,7 @@ h1 { font-size: 19px; line-height: 1.15; }
   position: relative;
   isolation: isolate;
   width: 100%;
-  aspect-ratio: 640 / 320;
+  aspect-ratio: 640 / 352;
   container-type: inline-size;
   background: #211b2e;
   cursor: crosshair;
@@ -117,7 +117,7 @@ h1 { font-size: 19px; line-height: 1.15; }
 .snow {
   position:absolute;
   pointer-events:none;
-  left:15.15625%; top:19.06%; width:10.625%; height:15.94%;
+  left:15.15625%; top:17.33%; width:10.625%; height:14.49%;
   clip-path:polygon(15% 0,85% 0,92% 43%,98% 51%,94% 95%,100% 100%,0 100%,6% 94%,2% 51%,13% 24%);
   overflow:hidden;
 }
@@ -140,7 +140,7 @@ h1 { font-size: 19px; line-height: 1.15; }
 }
 @media (prefers-reduced-motion:reduce) { .snow::before,.snow::after { animation:none; } }
 #tree {
-  position:absolute; left:75.08%; top:52.8%; transform:translate(-50%,-50%);
+  position:absolute; left:75.08%; top:48%; transform:translate(-50%,-50%);
   width:max(24px,2.4cqw); height:max(24px,3cqw); padding:0;
   background:transparent; border:0; box-shadow:none; z-index:1;
 }
@@ -240,7 +240,7 @@ dialog::backdrop { background: #2a233766; }
   #lounge { height: 100%; }
   .chat { contain: size; border-left: 1px solid var(--line); }
   .map-space { container-type: size; }
-  .map { width: min(100%, 200cqh); }
+  .map { width: min(100%, 181.818cqh); }
   #chat-log { max-height: none; }
   .games { min-height: 100%; }
 }
@@ -338,7 +338,7 @@ dialog::backdrop { background: #2a233766; }
 #game-choice { margin-top: 3px; padding: 5px; width: 100%; font: inherit; color: var(--ink); border: 1px solid #785663; border-radius: 4px; background: #2e232d; }
 
 #room-light {
-  position:absolute; left:92.97%; top:38.9%; z-index:1;
+  position:absolute; left:92.97%; top:35.36%; z-index:1;
   width:max(25px,2.4cqw); height:max(28px,3.2cqw);
   transform:translate(-50%,-50%); touch-action:none; user-select:none;
   padding:0; border:0; background:transparent; box-shadow:none;

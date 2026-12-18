@@ -64,7 +64,7 @@ const Cinema = (() => {
   function renderList() {
     const list = byId('tv-list');
     list.replaceChildren();
-    function row(item,suggestion) {
+    function row(item,suggestion,replay = false) {
       const entry = document.createElement('div');
       const play = document.createElement('button');
       const thumb = new Image();
@@ -72,9 +72,9 @@ const Cinema = (() => {
       thumb.alt = '';
       play.append(thumb, (suggestion?'Vorschlag von ':'Von ')+item.from+' · '+item.code);
       const extra = document.createElement('button');
-      extra.textContent = suggestion ? '+ Anstellen' : 'Entfernen';
+      extra.textContent = suggestion || replay ? '+ Anstellen' : 'Entfernen';
       const add = () => {
-        if (suggestion) send('add',{code:item.code,start:item.start});
+        if (suggestion || replay) send('add',{code:item.code,start:item.start});
         else send('remove',{key:item.key});
       };
       extra.onclick = add;
@@ -94,9 +94,10 @@ const Cinema = (() => {
       }
       play.onclick = () => {
         if (held) return;
-        if (suggestion) send('play',{code:item.code,start:item.start});
+        if (suggestion || replay) send('play',{code:item.code,start:item.start});
         else send('pick',{key:item.key});
       };
+      if (replay) play.prepend('▶ ');
       entry.append(play,extra);
       list.append(entry);
     }
@@ -106,6 +107,12 @@ const Cinema = (() => {
       heading.textContent = 'Warteschlange · '+state.queue.length;
       list.append(heading);
       state.queue.forEach(item=>row(item,false));
+    }
+    if (state.recent?.length) {
+      const heading = document.createElement('h3');
+      heading.textContent = 'Zuletzt gespielt';
+      list.append(heading);
+      state.recent.forEach(item => row(item, false, true));
     }
   }
 
@@ -196,6 +203,7 @@ const Cinema = (() => {
       },750);
     }
     if (mode===1) {
+      if (state.recent?.[0]?.key !== state.video.key) void send('played');
       if (blocked) {
         blocked = false;
         reconcile(true);
@@ -285,6 +293,10 @@ const Cinema = (() => {
     const revision = state.revision;
     const wasWaiting = state.waiting;
     state = value;
+    movieActive = Boolean(state.video);
+    for (const guest of guests.values()) {
+      avatars.get(guest.id).element.classList.toggle('popcorn', movieActive && Boolean(guest.popcorn));
+    }
     anchor = performance.now();
     layout();
     renderList();

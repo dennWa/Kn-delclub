@@ -1,7 +1,8 @@
 import { television } from './television.mjs';
 import { drawingTable } from './drawing.mjs';
-import { createMatch } from './match.mjs';
+import { createMatch, createFour } from './match.mjs';
 import { randomUUID } from 'node:crypto';
+import { writeFileSync, renameSync, readFileSync, existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import './room.js';
@@ -14,7 +15,7 @@ const assets = new Map([
   ['/style.css', ['style.css', 'text/css']],
   ['/app.js', ['app.js', 'text/javascript']],
   ['/scene.js', ['scene.js', 'text/javascript']],
-  ...['atlas.js', 'quiz.js', 'landkarte.js'].map(file => ['/' + file, [file, 'text/javascript']]),
+  ...['four.js', 'board.js', 'atlas.js', 'quiz.js', 'landkarte.js'].map(file => ['/' + file, [file, 'text/javascript']]),
   ['/landkarte.css', ['landkarte.css', 'text/css']],
   ['/tv.js', ['tv.js', 'text/javascript']],
   ['/tv.css', ['tv.css', 'text/css']],
@@ -26,12 +27,27 @@ const assets = new Map([
   ['/room.js', ['room.js', 'text/javascript']],
 ]);
 
+const scoresFile = new URL('./.records.json', import.meta.url);
+const records = existsSync(scoresFile) ? JSON.parse(readFileSync(scoresFile, 'utf8')) : {};
+function saveScores(game, names) {
+  MapQuiz.record(records, game, names);
+  broadcast('records', records);
+  try {
+    const temp = new URL('./.records.tmp', scoresFile);
+    writeFileSync(temp, JSON.stringify(records));
+    renameSync(temp, scoresFile);
+  } catch (error) {
+    console.error('Rekorde konnten nur im Speicher gesichert werden.', error);
+  }
+}
+
 const tv = television(broadcast);
 const painting = drawingTable(tell);
 const players = new Map();
 const invitations = new Map();
 const history = [];
 let nextGuest = 0;
+let momo = false;
 let fire = true;
 let treeLights = true;
 let roomLight = 100;
@@ -126,15 +142,17 @@ function connect(res, player) {
   if (firstConnection) broadcast('player', player.view);
   player.announced = true;
   send(res, 'room', {
-    players: [testKnöd, ...[...players.values()].filter(item => item.announced).map(item => item.view)],
+    players: [...(momo ? [testKnöd] : []), ...[...players.values()].filter(item => item.announced).map(item => item.view)],
     history: [...history, ...player.privateHistory].sort((a, b) => a.time - b.time).slice(-50),
     fire,
     treeLights,
     roomLight,
+    records,
     television: tv.view(),
     requests: [...invitations.values()].filter(request => request.to === player).map(requestView),
     gameRoom: player.gameRoom,
-    match: player.match?.view(player),
+    match: player.match?.four ? null : player.match?.view(player),
+    four: player.match?.four ? player.match.view(player) : null,
     paint: painting.view(player),
     strokes: painting.view(player) ? painting.history() : undefined,
   });
@@ -186,13 +204,14 @@ function finishInvitation(request, result) {
     tell(request.to, 'game-result', { result, requestId: request.id });
     return;
   }
-  if (request.game.id === 'map') {
+  if (['map','four'].includes(request.game.id)) {
     tell(request.to, 'game-result', { requestId: request.id });
     if (request.from.match || request.to.match || painting.view(request.from) || painting.view(request.to)) {
       tell(request.from, 'game-result', { result: 'expired', name: request.to.view.name });
       return;
     }
-    createMatch([request.from, request.to], tell);
+    if (request.game.id === 'four') return createFour([request.from, request.to], tell);
+    createMatch([request.from, request.to], tell, saveScores);
     return;
   }
   const guest = request.to?.view ?? testKnöd;
@@ -212,7 +231,7 @@ function inviteToGame(player, action, now) {
   const guest = action.target === testKnöd.id ? testKnöd : null;
   const peer = guest ? null : activeGuest(action.target);
   const game = [invitationTest, ...games].find(item => item.id === action.game);
-  if (game?.id === 'map' && (guest || player.match || peer?.match)) return [409, { error: 'Wähle einen freien Mitspieler.' }];
+  if (['map','four'].includes(game?.id) && (guest || player.match || peer?.match)) return [409, { error: 'Wähle einen freien Mitspieler.' }];
   if ((!guest && !peer?.stream) || peer === player || !game) return [400, { error: 'Diese Einladung ist gerade nicht möglich.' }];
   if ([...invitations.values()].some(request => request.from === player)) return [409, { error: 'Eine Einladung von dir ist noch offen.' }];
   const request = { id: randomUUID(), from: player, to: peer, game, expires: now + 60_000 };
@@ -223,18 +242,30 @@ function inviteToGame(player, action, now) {
 }
 
 function perform(player, action) {
-  const limits = { tv: 0, watch: 250, joinPaint: 250, leavePaint: 0, startPaint: 100, answerPaint: 100, nextPaint: 0, passPaint: 0, ink: 0, pointer: 30, guess: 0, startMap: 0, leaveMap: 0, move: 75, chat: 450, light: 0, tree: 250, fire: 250, sofa: 350, drink: 350, kiss: 900, sleep: 260, greet: 650, invite: 850, answer: 350 };
+  const limits = { four: 0, solo: 0, momo: 0, tv: 0, watch: 250, joinPaint: 250, leavePaint: 0, startPaint: 100, answerPaint: 100, nextPaint: 0, passPaint: 0, ink: 0, pointer: 30, guess: 0, startMap: 0, leaveMap: 0, move: 75, chat: 450, light: 0, tree: 250, fire: 250, sofa: 350, drink: 350, kiss: 900, sleep: 260, greet: 650, invite: 850, answer: 350 };
   const kind = action?.type;
   if (!Object.hasOwn(limits, kind)) return [400, { error: 'Unbekannte Aktion.' }];
   const now = Date.now();
   if (now - (player.times[kind] ?? 0) < limits[kind]) return [429, { error: 'Einen kleinen Moment bitte.' }];
   player.times[kind] = now;
   const view = player.view;
+  if (!momo && action.target === testKnöd.id) return [409, {error:'Momo ist nicht im Raum.'}];
   if (kind.endsWith('Paint') || kind === 'ink') {
     const error = painting.act(player, action);
     return error ? [409, {error}] : [200, {ok:true}];
   }
   switch (kind) {
+    case 'solo':
+      if (player.match || !Object.hasOwn(MapQuiz.sizes, action.map) || !MapQuiz.sizes[action.map].includes(action.count)) {
+        return [409, {error:'Beende zuerst dein laufendes Spiel.'}];
+      }
+      createMatch([player], tell, saveScores, action);
+      break;
+    case 'momo':
+      momo = action.visible === true;
+      broadcast(momo ? 'player' : 'leave', momo ? testKnöd : testKnöd.id);
+      break;
+    case 'four':
     case 'guess':
     case 'startMap':
     case 'leaveMap':
@@ -249,7 +280,7 @@ function perform(player, action) {
       const wasSeated = view.seated;
       view.x = Math.round(action.x);
       view.y = Math.round(action.y);
-      view.popcorn = false;
+      view.popcorn = view.popcorn && Boolean(tv.view().video);
       view.seated = false;
       view.sleeping = false;
       broadcast('player', view);
@@ -280,10 +311,10 @@ function perform(player, action) {
       function approach(remaining) {
         const { x, y } = KnoedelRoom.kissSpot(view, guest);
         const duration = KnoedelRoom.walkTime(view, { x, y });
-        Object.assign(view, { x, y, seated: false, sleeping: false, popcorn: false });
+        Object.assign(view, { x, y, seated: false, sleeping: false });
         broadcast('player', view);
         player.kissTimer = setTimeout(() => {
-          if (guest !== testKnöd && !activeGuest(guest.id)) return;
+          if (guest === testKnöd ? !momo : !activeGuest(guest.id)) return;
           if (Math.hypot(view.x - guest.x, view.y - guest.y) <= 38) {
             publicMessage(view, view.name + ' gibt ' + guest.name + ' einen Kuss.', guest.id);
           } else if (remaining > 0) approach(remaining - 1);
@@ -318,7 +349,7 @@ function perform(player, action) {
         }
       }
       if (view.seated) {
-        view.popcorn = false;
+        view.popcorn = view.popcorn && Boolean(tv.view().video);
         Object.assign(view, { seated: false, sleeping: false, x: 130, y: 202 });
         broadcast('player', view);
       } else {
@@ -331,7 +362,7 @@ function perform(player, action) {
       break;
     }
     case 'drink': {
-      if (![null, 'coffee', 'cocoa'].includes(action.drink)) return [400, { error: 'Wähle ein Getränk.' }];
+      if (![null, 'cocoa'].includes(action.drink)) return [400, { error: 'Wähle ein Getränk.' }];
       if (player.drinkTimer || (view.drink ?? null) === action.drink) break;
       clearTimeout(player.kissTimer);
       const stoodUp = view.seated;

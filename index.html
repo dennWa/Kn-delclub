@@ -16,6 +16,8 @@
   <script defer src="app.js"></script>
   <script defer src="game-effects.js"></script>
   <script defer src="landkarte.js"></script>
+  <script defer src="four.js"></script>
+  <script defer src="board.js"></script>
   <script defer src="studio.js"></script>
   <script defer src="tv.js"></script>
   <link rel="stylesheet" href="tv.css">
@@ -23,7 +25,7 @@
 </head>
 <body>
   <main id="entry" class="entry">
-    <canvas id="entry-scene" width="640" height="320" aria-hidden="true"></canvas>
+    <canvas id="entry-scene" width="640" height="352" aria-hidden="true"></canvas>
     <div class="entry-card">
       <span class="mascot" aria-hidden="true"><i></i></span>
       <h1>Knödelclub</h1>
@@ -58,7 +60,7 @@
           <h1 class="sr-only">Kaminlounge</h1>
           <div class="map-space">
             <div id="map" class="map" tabindex="0" role="group" aria-label="Karte der Kaminlounge, mit Pfeiltasten begehbar">
-              <canvas id="scene" width="640" height="320" aria-hidden="true"></canvas>
+              <canvas id="scene" width="640" height="352" aria-hidden="true"></canvas>
               <div class="snow" aria-hidden="true"></div>
               <button id="tree" type="button" aria-label="Lichter am Weihnachtsbaum" title="Baumlichter umschalten" aria-pressed="true" disabled></button>
               <button id="tv" type="button" aria-label="Knödelkino öffnen" title="Knödelkino öffnen"></button>
@@ -66,7 +68,7 @@
               <span id="room-light-help" class="sr-only">Klicken zum Umschalten. Gedrückt halten zum Dimmen. Mit Pfeiltasten lässt sich die Helligkeit ebenfalls einstellen.</span>
               <div id="avatars"></div>
               <button type="button" class="map-object sofa" id="sofa" aria-pressed="false" aria-label="Sofa" disabled><span aria-hidden="true">Hinsetzen</span></button>
-              <button type="button" class="map-object coffee-table" id="coffee-table" aria-haspopup="true" aria-label="Getränke am Tisch" disabled><span aria-hidden="true">Getränk wählen</span></button>
+              <button type="button" class="map-object coffee-table" id="coffee-table" aria-label="Kakao holen" disabled><span aria-hidden="true">Kakao holen</span></button>
               <button type="button" class="fire" id="fire" aria-pressed="false" aria-label="Kaminfeuer" title="Kaminfeuer ein- oder ausschalten">
                 <span class="flame"></span><span class="flame"></span><span class="flame"></span>
               </button>
@@ -134,7 +136,7 @@
             <button id="send" type="submit" disabled>Senden</button>
           </form>
           <div class="members">
-            <h3>Im Raum</h3>
+            <h3>Im Raum</h3><button id="gear" aria-label="Raumeinstellungen">⚙</button>
             <ul id="member-list"></ul>
           </div>
           <span class="status" id="status" role="status"><i></i><span>Verbindung wird aufgebaut …</span></span>
@@ -145,8 +147,27 @@
         <div id="library">
           <h1>Spiele</h1>
           <button data-open="compass"><img src="travel.webp" alt=""><span>Knödelkompass<small>Finde Länder und Bundesländer auf der Karte.</small><b>1–2 Knödel</b></span>›</button>
+          <button data-open="four"><i aria-hidden="true"></i><span>Vier gewinnt<small>Verbinde vier Chips in einer Reihe.</small><b>2 Knödel</b></span>›</button>
           <button data-open="studio"><img src="painter.webp" alt=""><span>Montagsmaler<small>Zeichnet abwechselnd und erratet die Begriffe.</small><b>2–8 Knödel</b></span>›</button>
         </div>
+        <section id="four" hidden>
+          <button data-open="library">‹ Spiele</button>
+          <h1>Vier gewinnt</h1>
+          <div id="four-setup">
+            <p>Wirf abwechselnd einen Chip in eine Spalte. Vier in einer Reihe gewinnen – waagerecht, senkrecht oder diagonal.</p>
+            <div id="four-online" hidden>
+              <select id="four-peer" aria-label="Mitspieler"></select>
+              <button id="four-invite">Einladen</button>
+            </div>
+            <button id="four-local">Zu zweit an einem Gerät</button>
+          </div>
+          <p id="four-message" role="status"></p>
+          <div id="four-play" hidden>
+            <div id="grid-four"></div>
+            <button id="again-four">Noch einmal</button>
+            <button id="leave-four">Spiel verlassen</button>
+          </div>
+        </section>
         <section id="studio" hidden>
           <header><button data-open="library">‹ Spiele</button><h1>Montagsmaler</h1><button id="leavePaint">Verlassen</button></header>
           <div id="paintSetup">
@@ -193,23 +214,29 @@
           <div id="setup">
             <h2>Welche Karte?</h2>
             <div class="choices" id="regions">
-              <button data-map="eu" aria-pressed="true">Europa<small>50 Länder</small></button>
-              <button data-map="de" aria-pressed="false">Deutschland<small>16 Bundesländer</small></button>
+              <button data-map="eu" aria-pressed="true">Europa</button>
+              <button data-map="de" aria-pressed="false">Deutschland</button>
             </div>
-            <h2>Spielmodus</h2>
-            <div class="choices" id="modes">
-              <button data-mode="solo" aria-pressed="true">Solo<small>Alleine üben</small></button>
-              <button data-mode="team" aria-pressed="false">Miteinander<small>Eine Karte, gemeinsame Versuche</small></button>
-              <button data-mode="duel" aria-pressed="false">Gegeneinander<small>Jeder spielt auf seiner Karte</small></button>
+            <div id="options" hidden>
+              <h2 id="amount-label"></h2>
+              <div id="amounts"></div>
+              <label id="timer-option"><input id="timed" type="checkbox"> Zeit für Rekorde messen</label>
+              <h2>Spielmodus</h2>
+              <div class="choices" id="modes">
+                <button data-mode="solo" aria-pressed="true">Solo<small>Alleine üben</small></button>
+                <button data-mode="team" aria-pressed="false">Miteinander<small>Eine Karte, gemeinsame Versuche</small></button>
+                <button data-mode="duel" aria-pressed="false">Gegeneinander<small>Jeder spielt auf seiner Karte</small></button>
+              </div>
+              <div id="partner" hidden>
+                <select id="opponent" aria-label="Mitspieler"></select>
+                <button id="games-invite">Link zur Lounge teilen</button>
+              </div>
+              <p id="rules">Finde jedes Ziel in bis zu drei Versuchen. Jeder Treffer bringt einen Punkt.</p>
+              <button class="primary" id="begin">Spiel starten</button>
             </div>
-            <div id="partner" hidden>
-              <select id="opponent" aria-label="Mitspieler"></select>
-              <button id="games-invite">Link zur Lounge teilen</button>
-            </div>
-            <p id="rules">Finde jedes Ziel in bis zu drei Versuchen. Jeder Treffer bringt einen Punkt.</p>
-            <button class="primary" id="begin">Spiel starten</button>
           </div>
           <div id="round" hidden>
+            <strong id="elapsed"></strong>
             <p id="players"></p>
             <progress id="progress"></progress>
             <p id="count"></p>
@@ -220,6 +247,11 @@
 
           </div>
           <p id="map-status" role="status"></p>
+          <div id="ranking" hidden>
+            <h2 id="rank-title"></h2>
+            <small>Nur Runden mit voller Punktzahl zählen.</small>
+            <ol id="times"></ol>
+          </div>
           <button id="exit-map" hidden>Spiel verlassen</button>
         </aside>
         <div id="ocean">
@@ -242,11 +274,8 @@
     </main>
   </div>
 
-  <div id="drink-menu" class="room-menu" popover>
-    <strong>Am Kaffeetisch</strong>
-    <button type="button" data-drink="coffee">☕ Kaffee</button>
-    <button type="button" data-drink="cocoa">🍫 Kakao</button>
-    <button type="button" data-drink="">Tasse abstellen</button>
+  <div id="room-settings" class="room-menu" popover>
+    <button id="toggle-momo">Momo hinzufügen</button>
   </div>
 
   <div id="knod-menu" class="room-menu" popover>

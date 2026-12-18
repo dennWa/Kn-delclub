@@ -10,13 +10,13 @@
 
   function walkBounds(y) {
     return {
-      left: Math.ceil(Math.max(28 + (297 - y) * .17, 187 - (y - 168) * 4.1)),
-      right: Math.floor(Math.min(611 - (297 - y) * .17, y < 203 ? 333 + (y - 168) * 2.75 : 590)),
+      left: Math.ceil(Math.max(28 + (329 - y) * .17, 187 - (y - 168) * 4.1)),
+      right: Math.floor(Math.min(611 - (329 - y) * .17, y < 203 ? 333 + (y - 168) * 2.75 : 590)),
     };
   }
 
   function canWalk(x, y) {
-    if (!Number.isFinite(x) || !Number.isFinite(y) || y < 168 || y > 297) return false;
+    if (!Number.isFinite(x) || !Number.isFinite(y) || y < 168 || y > 329) return false;
     const { left, right } = walkBounds(y);
     return x >= left && x <= right;
   }
@@ -29,7 +29,7 @@
 
   const sofaCapacity = 5;
   const testKnöd = { id: 'momo', name: 'Momo', color: 2, x: 369, y: 259, bot: true };
-  const games = [{ id: 'map', name: 'Knödelkompass' }];
+  const games = [{ id: 'four', name: 'Vier gewinnt' }, { id: 'map', name: 'Knödelkompass' }];
   const invitationTest = { id: 'test', name: 'Einladung testen' };
 
   function arrangeSofa(guests) {
@@ -45,19 +45,19 @@
   }
 
   function walkTime(from, to) {
-    return Math.min(2600, Math.max(215, Math.round(Math.hypot(from.x-to.x, from.y-to.y)*8)));
+    return Math.max(100, Math.round(Math.hypot(from.x-to.x, from.y-to.y)*8));
   }
 
   const tableSpot = { x: 374, y: 197 };
   function fetchDrink(guest, drink, update) {
     const duration = walkTime(guest, tableSpot);
-    const walking = { ...guest, ...tableSpot, popcorn: false, seated: false, sleeping: false };
+    const walking = { ...guest, ...tableSpot, seated: false, sleeping: false };
     update(walking);
     return setTimeout(() => update({ ...walking, drink }), duration + 120);
   }
 
   function kissSpot(from, to) {
-    const y = Math.min(297, Math.max(to.seated ? 187 : 168, to.y));
+    const y = Math.min(329, Math.max(to.seated ? 187 : 168, to.y));
     const { left, right } = walkBounds(y);
     const side = from.x > to.x ? 1 : -1;
     const preferred = Math.round(to.x + side * 23);
