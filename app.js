@@ -40,9 +40,49 @@ const roomLightSwitch = byId('room-light');
 let roomLight = 100;
 let lastRoomLight = roomLight;
 let lightHold;
+const stove = byId('stove');
+const servingCounter = byId('serving-counter');
+let kitchenState = { phase: 'idle' };
+
+function syncKitchen(state) {
+  kitchenState = state ?? { phase: 'idle' };
+  const labels = {
+    idle: 'Kochecke · Knödel kochen',
+    approaching: 'Der Koch kommt …',
+    cooking: 'Knödel werden gekocht …',
+    ready: 'Fertig! Teller nehmen',
+    collecting: 'Teller wird abgeholt …',
+  };
+  byId('kitchen-status').textContent = labels[kitchenState.phase];
+  byId('kitchen-steam').hidden = kitchenState.phase !== 'cooking';
+  updateKitchenControls();
+  drawRoom();
+}
+
+function updateKitchenControls() {
+  const hasPlate = guests.get(client?.id)?.plate;
+  stove.disabled = !online || hasPlate || kitchenState.phase !== 'idle';
+  servingCounter.disabled = !online || hasPlate || kitchenState.phase !== 'ready';
+  if (hasPlate) byId('kitchen-status').textContent = 'Teller dabei · Knöd anklicken zum Abstellen';
+  else byId('kitchen-status').textContent = ({
+    idle: 'Kochecke · Knödel kochen', approaching: 'Der Koch kommt …',
+    cooking: 'Knödel werden gekocht …', ready: 'Fertig! Teller nehmen',
+    collecting: 'Teller wird abgeholt …'
+  })[kitchenState.phase];
+}
+
+const previewKitchen = KnoedelRoom.kitchenStation(
+  guest => showGuest({ ...guests.get(guest.id), cooking: guest.cooking, plate: guest.plate }, false),
+  syncKitchen,
+  (guest, spot) => {
+    const next = { ...guest, ...spot, seated: false, sleeping: false };
+    showGuest(next, true);
+    Object.assign(guest, next);
+  }
+);
 
 function drawRoom() {
-  paintLounge(scene, fireplace, treeLights, lightHold?.level ?? roomLight);
+  paintLounge(scene, fireplace, treeLights, lightHold?.level ?? roomLight, kitchenState.phase);
 }
 
 function showRoomLight(level) {
@@ -75,6 +115,11 @@ outlineObject(coffeeTable, [380,159,62,33],
 outlineObject(fire, [234,101,52,42],
   'M234 143V113L241 104L248 101H272L279 104L286 113V143Z');
 
+outlineObject(stove, [501,129,46,59],
+  'M501 151L507 139H509V133L511 129H536V139H541L547 151V188H501Z');
+outlineObject(servingCounter, [547,151,35,37],
+  'M547 151H582V188H547Z');
+
 function showTree(lit) {
   treeLights = lit;
   tree.setAttribute('aria-pressed', lit);
@@ -90,6 +135,8 @@ function connection(available, text) {
   online = available;
   status.classList.toggle('online', online);
   status.lastElementChild.textContent = text;
+  updateKitchenControls();
+  Board.members();
   for (const control of [messageInput, emojiToggle, byId('send'), fire, sofa, coffeeTable, tree, roomLightSwitch]) {
     control.disabled = !online || (staticPreview && (control === messageInput || control === emojiToggle || control.id === 'send'));
   }
@@ -118,7 +165,7 @@ function showGuest(guest, animate) {
     element.type = 'button';
     element.className = 'avatar';
     element.classList.toggle('you', guest.id === client.id);
-    element.innerHTML = '<span class="avatar-body"><i></i><b></b><span class="kiss-print" aria-hidden="true"></span><span class="snack" aria-hidden="true"></span><span class="mug"><span class="steam"></span><span class="steam"></span></span><span class="sleep-mark">Z z</span></span><span class="avatar-name"></span>';
+    element.innerHTML = '<span class="avatar-body"><i></i><b></b><span class="kiss-print" aria-hidden="true"></span><span class="snack" aria-hidden="true"></span><span class="food-plate" aria-hidden="true"><em></em><em></em><em></em></span><span class="cooking-arm" aria-hidden="true"></span><span class="mug"><span class="steam"></span><span class="steam"></span></span><span class="sleep-mark">Z z</span></span><span class="avatar-name"></span>';
     element.addEventListener('click', () => openKnodMenu(guest.id, element));
     colorKnöd(element, guest.color);
     avatar = { element, timer: null };
@@ -131,6 +178,8 @@ function showGuest(guest, animate) {
   element.classList.toggle('sleeping', Boolean(guest.sleeping));
   element.classList.toggle('popcorn', movieActive && Boolean(guest.popcorn));
   element.classList.toggle('has-drink', Boolean(guest.drink));
+  element.classList.toggle('has-plate', Boolean(guest.plate));
+  element.classList.toggle('cooking', Boolean(guest.cooking));
   element.classList.toggle('cocoa', guest.drink === 'cocoa');
   element.classList.toggle('crowded', guest.seated && guest.seatCount >= 4);
   const seatScale = guest.seated && guest.seatCount >= 4 ? .79 : 1;
@@ -139,6 +188,7 @@ function showGuest(guest, animate) {
   element.setAttribute('aria-label', guest.name + (guest.id === client.id ? ' (dein Knöd)' : guest.bot ? ' (Testknöd)' : ''));
   element.title = guest.name;
   if (guest.id === client.id) {
+    updateKitchenControls();
     sofa.setAttribute('aria-pressed', Boolean(guest.seated));
     sofa.firstElementChild.textContent = guest.seated ? 'Aufstehen' : 'Hinsetzen';
     const label = guest.drink ? 'Tasse abstellen' : 'Kakao holen';
@@ -147,6 +197,8 @@ function showGuest(guest, animate) {
   }
   if (!previous || previous.name !== guest.name) {
     element.lastElementChild.textContent = guest.name;
+    updateMembers();
+  } else if (previous.busy !== guest.busy || previous.fourWaiting !== guest.fourWaiting) {
     updateMembers();
   }
 
@@ -296,7 +348,8 @@ async function start() {
       updateMembers();
       Landkarte.records(room.records);
       Landkarte.sync(room.match);
-      if (room.four) Board.sync(room.four);
+      Board.restore(room.four);
+      syncKitchen(room.kitchen);
       Studio.restore(room.paint, room.strokes);
       chatLog.querySelectorAll('.chat-entry').forEach(entry => entry.remove());
       for (const id of requestCards.keys()) removeRequest(id);
@@ -324,6 +377,7 @@ async function start() {
     listen('tree', showTree);
     listen('light', showRoomLight);
     listen('four', Board.sync);
+    listen('kitchen', syncKitchen);
     listen('records', Landkarte.records);
     listen('paint', Studio.sync);
     listen('ink', Studio.ink);
@@ -333,6 +387,7 @@ async function start() {
     listen('game-result', result => {
       if (result.requestId) removeRequest(result.requestId);
       if (result.name) {
+        Board.inviteResult();
         const message = result.name + (result.result === 'declined' ? ' hat abgelehnt.' : ' konnte die Einladung nicht annehmen.');
         status.lastElementChild.textContent = message;
         if (!byId('games').hidden) {
@@ -360,7 +415,19 @@ async function start() {
 async function action(type, data) {
   if (!online) return false;
   if (staticPreview) {
-    const guest = guests.get(client.id);
+    let guest = guests.get(client.id);
+    if (['move','sofa','watch','drink'].includes(type)) {
+      previewKitchen.cancel(guest);
+      guest = guests.get(client.id);
+    }
+    if (type === 'kitchen') {
+      if (['cook','collect'].includes(data.command) && !guest.plate && kitchenState.phase === (data.command === 'cook' ? 'idle' : 'ready')) {
+        clearTimeout(drinkTimer); drinkTimer = null;
+      }
+      const error = previewKitchen.act(guest, data.command);
+      if (error) status.lastElementChild.textContent = error;
+      return !error;
+    }
     if (type === 'move' || type === 'sofa' || type === 'watch') {
       clearTimeout(drinkTimer);
       drinkTimer = null;
@@ -477,6 +544,8 @@ sofa.addEventListener('click', event => {
   const rect = sofa.getBoundingClientRect();
   void action('sofa', { right: event.clientX > rect.left + rect.width / 2 });
 });
+stove.onclick = () => action('kitchen', { command: 'cook' });
+servingCounter.onclick = () => action('kitchen', { command: 'collect' });
 coffeeTable.onclick = () => action('drink', { drink: guests.get(client.id)?.drink ? null : 'cocoa' });
 byId('gear').onclick = () => openRoomMenu(byId('room-settings'), byId('gear'));
 byId('toggle-momo').onclick = () => {
@@ -488,12 +557,12 @@ function openKnodMenu(id, anchor) {
   const guest = guests.get(id);
   if (!guest || !online) return;
   const own = id === client.id;
-  if (own ? !guest.seated : staticPreview) return;
+  if (own ? !guest.seated && !guest.plate : staticPreview) return;
   menuGuest = id;
   byId('knod-menu-name').textContent = guest.name + (guest.bot ? ' · Testknöd' : '');
   for (const button of knodMenu.querySelectorAll('button')) {
-    const ownAction = ['sleep', 'stand'].includes(button.dataset.choice);
-    button.hidden = ownAction !== own;
+    const ownAction = ['sleep', 'stand', 'putAway'].includes(button.dataset.choice);
+    button.hidden = ownAction !== own || (own && (button.dataset.choice === 'putAway' ? !guest.plate : !guest.seated));
     if (button.dataset.choice === 'sleep') button.textContent = guest.sleeping ? 'Aufwachen' : 'Schlafen';
   }
   openRoomMenu(knodMenu, anchor);
@@ -537,6 +606,9 @@ knodMenu.addEventListener('click', event => {
       break;
     case 'sleep':
       void action('sleep');
+      break;
+    case 'putAway':
+      void action('kitchen', { command: 'putAway' });
       break;
     case 'stand':
       void action('sofa');
@@ -597,6 +669,7 @@ function showGameRequest(request) {
   requestCards.set(request.id, card);
   gameNotices.append(card);
   if (!byId('games').hidden) selectTab(tabs[0]);
+  card.scrollIntoView({ block: 'nearest' });
 }
 
 function showGameRoom(room, open) {
@@ -744,3 +817,4 @@ byId('entry-form').addEventListener('submit', event => {
   }
   byId('lounge-tab').focus({ preventScroll: true });
 });
+

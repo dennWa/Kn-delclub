@@ -53,7 +53,8 @@ export function createMatch(players, tell, save, solo) {
 }
 
 export function createFour(players, tell) {
-  const id = randomUUID();
+  if (players.length !== 2 || players[0] === players[1]) return;
+  let id = randomUUID();
   const names = players.map(player => player.view.name);
   let game = Four.start(names);
   function view(player) {
@@ -74,6 +75,7 @@ export function createFour(players, tell) {
     if (action.moves !== game.moves) return;
     if (action.command === 'again' && (game.winner.length || game.moves === 42)) {
       game = Four.start(names);
+      id = randomUUID();
     } else if (action.command !== 'drop' || players[game.moves % 2] !== player || !Four.drop(game, action.column)) {
       return;
     }
@@ -82,3 +84,4 @@ export function createFour(players, tell) {
   for (const player of players) player.match = { act, leave, view, four: true };
   sync();
 }
+

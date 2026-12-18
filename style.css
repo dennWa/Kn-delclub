@@ -379,3 +379,25 @@ dialog::backdrop { background: #2a233766; }
   0%,65% { opacity:1; }
   to { opacity:0; }
 }
+
+
+/* Kitchen: steam, stirring and the plate follow the shared room state. */
+#kitchen-steam { position:absolute; pointer-events:none; z-index:1; left:80.2%; top:28.2%; width:3.3%; height:9%; }
+#kitchen-steam i { position:absolute; bottom:0; left:18%; width:25%; height:38%; border-left:2px solid #fff4d8c9; border-radius:50%; animation:kitchenSteam 1.45s ease-out infinite; }
+#kitchen-steam i:nth-child(2) { left:46%; animation-delay:-.5s; }
+#kitchen-steam i:nth-child(3) { left:68%; animation-delay:-1s; }
+@keyframes kitchenSteam { from { opacity:.9; transform:translateY(0) scale(.8); } to { opacity:0; transform:translate(-3px,-1.7cqw) scale(1.4); } }
+#kitchen-status { position:absolute; z-index:1; left:84.5%; top:26%; transform:translateX(-50%); width:max-content; max-width:27%; text-align:center; pointer-events:none; background:#392b35ec; border:1px solid #bd8d77; border-radius:5px; padding:2px 4px; font-size:clamp(8px,1.35cqw,12px); line-height:1.2; color:#ffe7c2; }
+#map #serving-counter:not(:disabled) path { stroke:#ffe2af; stroke-width:1; fill:#ffda8b22; }
+.food-plate { display:none; position:absolute; width:68%; height:34%; bottom:0; left:-27%; background:#fff0d6; border:1px solid #906f70; border-radius:50%; box-shadow:0 2px #98757b; z-index:2; }
+.has-plate .food-plate { display:block; }
+.food-plate em { position:absolute; bottom:30%; width:40%; height:90%; background:#efc581; border:1px solid #b88959; border-radius:50%; left:6%; }
+.food-plate em:nth-child(2) { left:31%; bottom:48%; }
+.food-plate em:nth-child(3) { left:53%; }
+.cooking-arm { display:none; position:absolute; width:60%; height:10%; left:75%; top:55%; background:#ac7653; border-radius:3px; transform-origin:0 50%; }
+.cooking-arm::before { content:""; position:absolute; left:-12%; top:-30%; width:30%; height:160%; background:var(--fur); border-radius:50%; }
+.cooking .cooking-arm { display:block; animation:stir .6s ease-in-out infinite alternate; }
+.cooking .avatar-body { animation:chefBob .6s ease-in-out infinite alternate; }
+@keyframes stir { from { transform:rotate(-25deg); } to { transform:rotate(22deg); } }
+@keyframes chefBob { to { transform:translateY(-1px) rotate(3deg); } }
+@media(prefers-reduced-motion:reduce) { #kitchen-steam i,.cooking .cooking-arm,.cooking .avatar-body { animation:none; } }

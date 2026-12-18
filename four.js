@@ -4,7 +4,7 @@
   }
 
   function drop(game, column) {
-    if (!Number.isInteger(column) || column < 0 || column > 6 || game.cells[column] || game.winner.length) return false;
+    if (!Number.isInteger(column) || column < 0 || column > 6 || game.moves >= 42 || game.cells[column] || game.winner.length) return false;
     let index = 35 + column;
     while (game.cells[index]) index -= 7;
     const chip = game.moves % 2 + 1;
@@ -19,7 +19,7 @@
         while (true) {
           x += direction * dx;
           y += direction * dy;
-          if (x < 0 || x >= 7 || game.cells[y * 7 + x] !== chip) break;
+          if (x < 0 || x >= 7 || y < 0 || y >= 6 || game.cells[y * 7 + x] !== chip) break;
           line.push(y * 7 + x);
         }
       }
@@ -32,3 +32,4 @@
   }
   globalThis.Four = { start, drop };
 })();
+

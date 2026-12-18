@@ -1,4 +1,4 @@
-function paintLounge(canvas, lit, treeLights = true, roomLight = 100) {
+function paintLounge(canvas, lit, treeLights = true, roomLight = 100, kitchen = "idle") {
   const ctx = canvas.getContext('2d');
   const box = (x, y, w, h, color) => {
     ctx.fillStyle = color;
@@ -390,13 +390,48 @@ function paintLounge(canvas, lit, treeLights = true, roomLight = 100) {
     box(x-1,y-2,3,4,'#e66c67');
     box(x-6,y-2,3,1,'#e78678');
   }
-  for (const [x,y,w,h,color] of [[511,168,26,17,'#ac3f50'],[537,156,22,25,'#427568'],[551,175,24,17,'#ae754d']]) {
-    oval(x+w/2,y+h,w/2+3,4,'#45293966');
-    box(x,y,w,h,color);
-    box(x-1,y,w+2,4,'#ffdfb64d');
-    box(x+w/2-2,y,4,h,'#eccc91');
-    oval(x+w/2-4,y-2,4,2,'#f8dda6');
-    oval(x+w/2+4,y-2,4,2,'#f8dda6');
+  // Kitchenette on the right, with a copper pot and serving counter.
+  oval(542, 192, 46, 9, '#51374070');
+  box(501, 154, 80, 35, '#4d323c');
+  box(504, 157, 41, 28, '#a77560');
+  box(549, 157, 29, 28, '#63847a');
+  box(552, 160, 23, 10, '#7b9b87');
+  box(552, 173, 23, 10, '#729284');
+  box(559, 164, 10, 2, '#d6ac80');
+  box(559, 177, 10, 2, '#d6ac80');
+  box(508, 163, 32, 19, '#403743');
+  box(510, 165, 28, 12, '#5c5665');
+  box(513, 166, 22, 2, '#9d8b8c');
+  box(515, 179, 18, 2, '#cda78e');
+  path([[501,151],[507,139],[577,139],[582,151],[582,156],[501,156]], '#624246');
+  path([[501,151],[507,139],[577,139],[582,151]], '#e1b599');
+  path([[505,150],[510,141],[544,141],[547,150]], '#51434c');
+  oval(516,145,6,3,'#2c2630');
+  oval(535,145,7,3,kitchen === 'cooking' ? '#e87649' : '#2c2630');
+  if (kitchen === 'cooking') glow(535,145,12,'#ffb25d88');
+  box(511,134,25,11,'#aa654c');
+  box(509,135,3,5,'#e1aa78');
+  box(536,135,3,5,'#e1aa78');
+  oval(523,134,13,4,'#e1ad76');
+  oval(523,134,10,3,'#74453e');
+  box(520,129,6,2,'#d7ad88');
+  if (kitchen !== 'cooking') oval(523,132,12,4,'#c38b65');
+  // Cutting board and hanging utensils.
+  box(549,140,11,8,'#a16c4e');
+  box(550,141,8,6,'#cf986e');
+  box(512,113,51,3,'#b17f65');
+  for (const x of [519,533,545]) {
+    box(x,116,2,11,'#d0ab90'); oval(x+1,128,3,4,'#c19777');
+  }
+  box(553,117,6,11,'#edc3a2');
+  box(552,116,8,2,'#8c665a');
+  if (kitchen === 'ready' || kitchen === 'collecting') {
+    oval(568, 145, 11, 5, '#ab8278');
+    oval(568, 144, 10, 4, '#fff1d2');
+    for (const [x,y] of [[563,143],[569,141],[572,144]]) {
+      oval(x,y,3.8,3.5,'#d7a665'); oval(x-.5,y-1,3,2.4,'#ffdc97');
+    }
+    box(567,144,2,1,'#74936a');
   }
 
   // Darken the room first, then restore the warm pools of light.
@@ -427,3 +462,4 @@ function paintLounge(canvas, lit, treeLights = true, roomLight = 100) {
   box(592,119,6,11,'#edd3a4');
   box(592,roomLight ? 119 : 127,6,3,'#a7836d');
 }
+

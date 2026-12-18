@@ -49,3 +49,12 @@ Die vereinfachten Karten in `atlas.js` beruhen auf [Natural Earth 1:10m](https:/
 Mit × oder Escape kehrst du zur Lounge zurück. Der Player läuft mit 30 Prozent deiner Lautstärke weiter. Beim Öffnen des Fernsehers erhältst du wieder die ursprüngliche Lautstärke. Mit dem Mausrad zoomst du in der Lounge.
 
 YouTube muss die Einbettung erlauben. Wenn der Browser den automatischen Start blockiert, tippe im Video auf Play. Werbung und Qualität steuert YouTube für jeden Zuschauer einzeln. Der Server gleicht die Position alle drei Sekunden ab und wartet bei Ladepausen bis zu zehn Sekunden.
+
+
+## Vier gewinnt
+
+In der Live-Lounge **Spiele → Vier gewinnt** öffnen. Wähle einen freien Knöd aus der Lobby und lade ihn ein. Alternativ klicken zwei beliebige Knödel auf **Spielpartner suchen**; sobald beide warten, startet automatisch eine gemeinsame Partie. Es spielen immer genau zwei Personen (Rot und Gelb), mit abwechselnden Zügen und gemeinsamem Spielfeld. Mit „Spiel verlassen“ beendet ihr die Partie für beide. In der Dateivorschau bleibt die lokale Variante am selben Gerät möglich.
+
+## Kochecke
+
+Klicke auf den Herd rechts in der Lounge. Dein Knöd läuft hin, rührt fünf Sekunden im Topf und stellt einen Teller Knödel auf die Arbeitsplatte. Anschließend kann ein Knöd auf die Arbeitsplatte klicken, um den Teller zu holen. Der Teller bleibt beim Herumlaufen sichtbar; klicke auf deinen eigenen Knöd und wähle „Teller abstellen“, um ihn wegzuräumen. Wenn du während des Kochens wegläufst, wird der Kochvorgang abgebrochen. Die Station wird in der Live-Lounge von allen geteilt; in der Dateivorschau funktioniert sie auch allein.

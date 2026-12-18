@@ -201,3 +201,30 @@
   78%,100% { transform:translateY(0); }
   90% { transform:translateY(-13%); }
 }
+
+
+/* Keep the full club wordmark in its own space beside the navigation. */
+.club > header { right:12px; width:auto; max-width:calc(100% - 24px); pointer-events:none; }
+.club .toolbar { justify-content:flex-start; flex-wrap:nowrap; gap:8px; }
+.club .toolbar > * { pointer-events:auto; flex:none; }
+.club .brand-name { flex:none; white-space:nowrap; overflow:visible; font-size:21px; }
+.club .tabs { white-space:nowrap; }
+@media(max-width:760px) {
+  .club > header { right:5px; max-width:calc(100% - 10px); }
+  .club .toolbar { justify-content:space-between; gap:4px; }
+  .club .brand-name { font-size:clamp(14px,4.4vw,19px); }
+  .club .brand { padding:5px; }
+  .map-space { padding-top:53px; }
+}
+@media(max-width:300px) {
+  .club .toolbar { flex-wrap:wrap; }
+  .map-space { padding-top:95px; }
+  #games { padding-top:95px; }
+}
+#four-online { border:1px solid #776a8a; border-radius:14px; padding:14px; background:#322d43; margin:16px auto; }
+#four-online h2 { font-size:18px; color:#ffe2ae; }
+#four-selection { display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:4px; }
+#four-selection label { width:100%; font-size:13px; }
+#four-peer { min-width:0; max-width:100%; color:var(--ink); background:#292438; }
+#four-queue { background:#554466; border-color:#af94c5; }
+#four-color { font-size:14px; color:#ffe2ae; }

@@ -67,6 +67,10 @@
               <button id="room-light" type="button" aria-label="Raumlicht" aria-pressed="true" aria-describedby="room-light-help" disabled></button>
               <span id="room-light-help" class="sr-only">Klicken zum Umschalten. Gedrückt halten zum Dimmen. Mit Pfeiltasten lässt sich die Helligkeit ebenfalls einstellen.</span>
               <div id="avatars"></div>
+              <button type="button" class="map-object" id="stove" aria-label="Knödel kochen" disabled><span aria-hidden="true">Knödel kochen</span></button>
+              <button type="button" class="map-object" id="serving-counter" aria-label="Teller nehmen" disabled><span aria-hidden="true">Teller nehmen</span></button>
+              <div id="kitchen-steam" aria-hidden="true" hidden><i></i><i></i><i></i></div>
+              <p id="kitchen-status" role="status">Kochecke</p>
               <button type="button" class="map-object sofa" id="sofa" aria-pressed="false" aria-label="Sofa" disabled><span aria-hidden="true">Hinsetzen</span></button>
               <button type="button" class="map-object coffee-table" id="coffee-table" aria-label="Kakao holen" disabled><span aria-hidden="true">Kakao holen</span></button>
               <button type="button" class="fire" id="fire" aria-pressed="false" aria-label="Kaminfeuer" title="Kaminfeuer ein- oder ausschalten">
@@ -155,14 +159,22 @@
           <h1>Vier gewinnt</h1>
           <div id="four-setup">
             <p>Wirf abwechselnd einen Chip in eine Spalte. Vier in einer Reihe gewinnen – waagerecht, senkrecht oder diagonal.</p>
-            <div id="four-online" hidden>
-              <select id="four-peer" aria-label="Mitspieler"></select>
-              <button id="four-invite">Einladen</button>
+            <div id="four-online">
+              <h2>Mit einem Knöd aus der Lobby spielen</h2>
+              <p id="four-availability">Mitspieler werden gesucht …</p>
+              <div id="four-selection">
+                <label for="four-peer">Mitspieler auswählen</label>
+                <select id="four-peer"></select>
+                <button id="four-invite" disabled>Einladen</button>
+              </div>
+              <button id="four-queue">Spielpartner suchen</button>
             </div>
+            <p id="four-preview" hidden>Online-Spiele benötigen die Live-Lounge (Node-Server). In der Vorschau kannst du am selben Gerät spielen.</p>
             <button id="four-local">Zu zweit an einem Gerät</button>
           </div>
           <p id="four-message" role="status"></p>
           <div id="four-play" hidden>
+            <p id="four-color"></p>
             <div id="grid-four"></div>
             <button id="again-four">Noch einmal</button>
             <button id="leave-four">Spiel verlassen</button>
@@ -286,6 +298,7 @@
     <button type="button" data-choice="invite">Zum Spielen einladen</button>
     <button type="button" data-choice="sleep">Schlafen</button>
     <button type="button" data-choice="stand">Aufstehen</button>
+    <button type="button" data-choice="putAway">Teller abstellen</button>
   </div>
 
   <dialog id="game-invite-dialog" aria-labelledby="game-invite-title">
@@ -326,3 +339,4 @@
   </dialog>
 </body>
 </html>
+

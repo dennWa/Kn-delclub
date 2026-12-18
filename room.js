@@ -65,5 +65,65 @@
     return { x: Math.max(left, Math.min(right, x)), y };
   }
 
-  globalThis.KnoedelRoom = { canWalk, walkBounds, palette, normalizeName, sofaCapacity, testKnöd, games, invitationTest, arrangeSofa, sit, walkTime, fetchDrink, kissSpot };
+  // Shared stove controller (used by the live server and the local preview).
+  const kitchenSpot = { x: 523, y: 207 };
+  const servingSpot = { x: 562, y: 207 };
+  const cookingTime = 5000;
+  function kitchenStation(update, publish, stand) {
+    let state = { phase: 'idle' }, cook, timer;
+    function set(phase, guest) {
+      state = { phase, guest: guest?.id, name: guest?.name };
+      publish(state);
+    }
+    function cancel(guest) {
+      if (cook?.id !== guest.id) return;
+      clearTimeout(timer);
+      if (guest.cooking) {
+        guest.cooking = false;
+        update(guest);
+      }
+      cook = null;
+      set(state.phase === 'collecting' ? 'ready' : 'idle');
+    }
+    function act(guest, command) {
+      if (command === 'putAway') {
+        if (guest.plate) { guest.plate = false; update(guest); }
+        return;
+      }
+      if (!['cook', 'collect'].includes(command)) return 'Unbekannte Küchenaktion.';
+      if (guest.plate) return 'Stell zuerst deinen Teller ab (klicke auf deinen Knöd).';
+      const collecting = command === 'collect';
+      if (state.phase !== (collecting ? 'ready' : 'idle')) {
+        return state.phase === 'ready' ? 'Die Knödel sind fertig! Hol dir zuerst den Teller.' :
+          state.phase === 'idle' ? 'Hier steht noch kein fertiger Teller.' : 'Die Kochecke ist gerade belegt.';
+      }
+      cook = guest;
+      const spot = collecting ? servingSpot : kitchenSpot;
+      const duration = walkTime(guest, spot);
+      stand(guest, spot);
+      set(collecting ? 'collecting' : 'approaching', guest);
+      timer = setTimeout(() => {
+        if (collecting) {
+          guest.plate = true;
+          update(guest);
+          cook = null;
+          set('idle');
+          return;
+        }
+        guest.cooking = true;
+        update(guest);
+        set('cooking', guest);
+        timer = setTimeout(() => {
+          guest.cooking = false;
+          update(guest);
+          cook = null;
+          set('ready');
+        }, cookingTime);
+      }, duration);
+    }
+    return { act, cancel, view: () => state };
+  }
+
+  globalThis.KnoedelRoom = { kitchenStation, canWalk, walkBounds, palette, normalizeName, sofaCapacity, testKnöd, games, invitationTest, arrangeSofa, sit, walkTime, fetchDrink, kissSpot };
 })();
+

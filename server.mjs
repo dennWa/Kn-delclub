@@ -46,6 +46,17 @@ const painting = drawingTable(tell);
 const players = new Map();
 const invitations = new Map();
 const history = [];
+let fourWaiting = null;
+const kitchen = KnoedelRoom.kitchenStation(
+  guest => broadcast('player', guest),
+  state => broadcast('kitchen', state),
+  (guest, spot) => {
+    const stood = guest.seated;
+    Object.assign(guest, spot, { seated: false, sleeping: false });
+    broadcast('player', guest);
+    if (stood) syncSofa();
+  }
+);
 let nextGuest = 0;
 let momo = false;
 let fire = true;
@@ -90,9 +101,12 @@ function scheduleLeave(player) {
   player.leave = setTimeout(() => {
     clearTimeout(player.drinkTimer);
     clearTimeout(player.kissTimer);
+    kitchen.cancel(player.view);
+    clearFourQueue(player);
     painting.leave(player);
     player.match?.leave();
     players.delete(player.token);
+    syncGamePresence();
     if (player.announced) broadcast('leave', player.view.id);
     if (player.view.seated) syncSofa();
     for (const request of invitations.values()) {
@@ -148,6 +162,7 @@ function connect(res, player) {
     treeLights,
     roomLight,
     records,
+    kitchen: kitchen.view(),
     television: tv.view(),
     requests: [...invitations.values()].filter(request => request.to === player).map(requestView),
     gameRoom: player.gameRoom,
@@ -160,6 +175,8 @@ function connect(res, player) {
     if (player.stream !== res) return;
     tv.release(player.view.id);
     player.stream = null;
+    clearFourQueue(player);
+    syncGamePresence();
     scheduleLeave(player);
   });
 }
@@ -193,6 +210,25 @@ function privateMessage(from, to, text, audience) {
   }
 }
 
+function gameBusy(player) {
+  return Boolean(player.match || painting.view(player));
+}
+
+function syncGamePresence() {
+  for (const player of players.values()) {
+    const busy = gameBusy(player);
+    const waiting = fourWaiting === player;
+    if (Boolean(player.view.busy) !== busy || Boolean(player.view.fourWaiting) !== waiting) {
+      Object.assign(player.view, { busy, fourWaiting: waiting });
+      broadcast('player', player.view);
+    }
+  }
+}
+
+function clearFourQueue(player) {
+  if (fourWaiting === player) fourWaiting = null;
+}
+
 function requestView(request) {
   return { id: request.id, from: request.from.view.name, game: request.game.name };
 }
@@ -206,10 +242,12 @@ function finishInvitation(request, result) {
   }
   if (['map','four'].includes(request.game.id)) {
     tell(request.to, 'game-result', { requestId: request.id });
-    if (request.from.match || request.to.match || painting.view(request.from) || painting.view(request.to)) {
+    if (!request.from.stream || !request.to.stream || gameBusy(request.from) || gameBusy(request.to)) {
       tell(request.from, 'game-result', { result: 'expired', name: request.to.view.name });
       return;
     }
+    clearFourQueue(request.from);
+    clearFourQueue(request.to);
     if (request.game.id === 'four') return createFour([request.from, request.to], tell);
     createMatch([request.from, request.to], tell, saveScores);
     return;
@@ -231,7 +269,7 @@ function inviteToGame(player, action, now) {
   const guest = action.target === testKnöd.id ? testKnöd : null;
   const peer = guest ? null : activeGuest(action.target);
   const game = [invitationTest, ...games].find(item => item.id === action.game);
-  if (['map','four'].includes(game?.id) && (guest || player.match || peer?.match)) return [409, { error: 'Wähle einen freien Mitspieler.' }];
+  if (['map','four'].includes(game?.id) && (guest || gameBusy(player) || (peer && gameBusy(peer)))) return [409, { error: 'Wähle einen freien Mitspieler.' }];
   if ((!guest && !peer?.stream) || peer === player || !game) return [400, { error: 'Diese Einladung ist gerade nicht möglich.' }];
   if ([...invitations.values()].some(request => request.from === player)) return [409, { error: 'Eine Einladung von dir ist noch offen.' }];
   const request = { id: randomUUID(), from: player, to: peer, game, expires: now + 60_000 };
@@ -242,7 +280,7 @@ function inviteToGame(player, action, now) {
 }
 
 function perform(player, action) {
-  const limits = { four: 0, solo: 0, momo: 0, tv: 0, watch: 250, joinPaint: 250, leavePaint: 0, startPaint: 100, answerPaint: 100, nextPaint: 0, passPaint: 0, ink: 0, pointer: 30, guess: 0, startMap: 0, leaveMap: 0, move: 75, chat: 450, light: 0, tree: 250, fire: 250, sofa: 350, drink: 350, kiss: 900, sleep: 260, greet: 650, invite: 850, answer: 350 };
+  const limits = { kitchen: 0, fourQueue: 0, four: 0, solo: 0, momo: 0, tv: 0, watch: 250, joinPaint: 250, leavePaint: 0, startPaint: 100, answerPaint: 100, nextPaint: 0, passPaint: 0, ink: 0, pointer: 30, guess: 0, startMap: 0, leaveMap: 0, move: 75, chat: 450, light: 0, tree: 250, fire: 250, sofa: 350, drink: 350, kiss: 900, sleep: 260, greet: 650, invite: 850, answer: 350 };
   const kind = action?.type;
   if (!Object.hasOwn(limits, kind)) return [400, { error: 'Unbekannte Aktion.' }];
   const now = Date.now();
@@ -252,13 +290,41 @@ function perform(player, action) {
   if (!momo && action.target === testKnöd.id) return [409, {error:'Momo ist nicht im Raum.'}];
   if (kind.endsWith('Paint') || kind === 'ink') {
     const error = painting.act(player, action);
+    if (!error && gameBusy(player)) clearFourQueue(player);
     return error ? [409, {error}] : [200, {ok:true}];
   }
   switch (kind) {
+    case 'fourQueue':
+      if (action.join === false) { clearFourQueue(player); break; }
+      if (action.join !== true || gameBusy(player)) return [409, {error:'Beende zuerst dein laufendes Spiel.'}];
+      if (fourWaiting === player) break;
+      if (fourWaiting && fourWaiting.stream && !gameBusy(fourWaiting)) {
+        const partner = fourWaiting;
+        fourWaiting = null;
+        createFour([partner, player], tell);
+      } else {
+        fourWaiting = player;
+      }
+      break;
+    case 'kitchen': {
+      if (['cook', 'collect'].includes(action.command)) {
+        // Stop other pending movements only once the station accepts this action.
+        const phase = kitchen.view().phase;
+        if (!view.plate && phase === (action.command === 'cook' ? 'idle' : 'ready')) {
+          clearTimeout(player.drinkTimer);
+          clearTimeout(player.kissTimer);
+          player.drinkTimer = null;
+        }
+      }
+      const error = kitchen.act(view, action.command);
+      if (error) return [409, { error }];
+      break;
+    }
     case 'solo':
       if (player.match || !Object.hasOwn(MapQuiz.sizes, action.map) || !MapQuiz.sizes[action.map].includes(action.count)) {
         return [409, {error:'Beende zuerst dein laufendes Spiel.'}];
       }
+      clearFourQueue(player);
       createMatch([player], tell, saveScores, action);
       break;
     case 'momo':
@@ -274,6 +340,7 @@ function perform(player, action) {
       break;
     case 'move':
       if (!canWalk(action.x, action.y)) return [400, { error: 'Dort ist kein Gehweg.' }];
+      kitchen.cancel(view);
       clearTimeout(player.drinkTimer);
       clearTimeout(player.kissTimer);
       player.drinkTimer = null;
@@ -304,6 +371,7 @@ function perform(player, action) {
     case 'kiss': {
       const guest = action.target === testKnöd.id ? testKnöd : activeGuest(action.target)?.view;
       if (!guest || guest === view) return [404, { error: 'Dieser Knöd ist nicht mehr in der Lounge.' }];
+      kitchen.cancel(view);
       clearTimeout(player.kissTimer);
       clearTimeout(player.drinkTimer);
       player.drinkTimer = null;
@@ -339,6 +407,8 @@ function perform(player, action) {
     case 'sofa': {
       clearTimeout(player.kissTimer);
       const seated = [...players.values()].filter(item => item.view.seated);
+      if (!view.seated && seated.length >= sofaCapacity) return [409, {error:'Alle Sofaplätze sind besetzt.'}];
+      kitchen.cancel(view);
       if (kind === 'watch') {
         if (!view.seated && seated.length >= sofaCapacity) return [409, {error:'Alle Sofaplätze sind besetzt.'}];
         view.popcorn = true;
@@ -364,6 +434,7 @@ function perform(player, action) {
     case 'drink': {
       if (![null, 'cocoa'].includes(action.drink)) return [400, { error: 'Wähle ein Getränk.' }];
       if (player.drinkTimer || (view.drink ?? null) === action.drink) break;
+      kitchen.cancel(view);
       clearTimeout(player.kissTimer);
       const stoodUp = view.seated;
       player.drinkTimer = KnoedelRoom.fetchDrink(view, action.drink, next => {
@@ -440,7 +511,9 @@ const server = createServer(async (req, res) => {
         json(res, 401, { error: 'Verbinde dich erneut mit der Lounge.' });
         return;
       }
-      json(res, ...perform(player, await body(req)));
+      const result = perform(player, await body(req));
+      syncGamePresence();
+      json(res, ...result);
       return;
     }
     if (req.method === 'GET' || req.method === 'HEAD') {
@@ -483,3 +556,4 @@ server.listen(port, host, () => {
   const linkHost = host.includes(':') ? '[' + host + ']' : host;
   console.log(`Knödelclub läuft auf http://${linkHost}:${address.port}`);
 });
+

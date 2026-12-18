@@ -8,3 +8,5 @@
 - Lounge-Feinschliff | 5-s-Chatblasen für Raumchat, TV vorm Sofa, Player über Linkfeld, gemeinsamer Dimmer an rechter Wand, mehr Deko | Chromium Mehrspieler + drei Viewports.
 - Lounge + Spiele | Mini-TV aus, Kaffee/Kakao, Kiss mit Abdruck und Chat, Trefferklang + Karten-Autoübergang, Bricolage/DM Sans lokal.
 - Lounge + Spiele | Mehr Boden, Navigation im Bild, Momo per Zahnrad, Kakao, Laufweg, Kinoverlauf, Kompassgrößen + Top 10, Vier gewinnt lokal und online | Chromium mit zwei Spielern und simuliertem YouTube-Player, Gewinnrichtungen und Bestenlisten per Node | echte YouTube-Wiedergabe offen.
+
+- Vier gewinnt + Küche + Logo | Lobby-Suche für genau 2, direkte Einladungen, Server-Zugprüfung, gemeinsame Herdstation mit Kochdauer, Teller am Avatar, Header ohne schrumpfende Elemente | Node/SSE mit 3 Clients: Suche, Einladung, Sieg, Revanche, Verlassen, Kochen, Abholen, Tragen, Abstellen, Abbruch bestanden; JS-Syntax geprüft | Chromium-Binary in dieser Umgebung fehlt, visuelle Prüfung offen.
